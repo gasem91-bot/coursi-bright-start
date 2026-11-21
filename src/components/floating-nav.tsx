@@ -1,4 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
+import { TradingNavItem } from "@/components/trading-entry";
 
 const tabs = [
   { id: "home", icon: "🏠", label: "الرئيسية", path: "/dashboard" },
@@ -32,6 +33,7 @@ export default function FloatingNav() {
           </Link>
         );
       })}
+      <TradingNavItem className="fn-tab" iconClass="fn-tab-icon" labelClass="fn-tab-label" />
     </nav>
   );
 }

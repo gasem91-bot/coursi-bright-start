@@ -19,6 +19,8 @@ const config: CapacitorConfig = {
     androidScheme: "https",
     iosScheme: "https",
     cleartext: false,
+    // Trading portal opens inside the same webview and keeps the native plugins.
+    allowNavigation: ["trading.portal.coursi.ai"],
   },
   ios: {
     contentInset: "always",

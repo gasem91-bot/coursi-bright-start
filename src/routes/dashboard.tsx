@@ -10,6 +10,7 @@ import { useProfile } from "@/contexts/ProfileContext";
 import { PortalNav } from "@/components/portal-nav";
 import { useNativePaywall } from "@/hooks/use-native-paywall";
 import { BadgeMedallion } from "@/components/badge-medallion";
+import { TradingCard } from "@/components/trading-entry";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -203,6 +204,7 @@ function DashboardPage() {
             </span>
           </div>
         </section>
+        <TradingCard />
 
         {/* Stats strip */}
         <div className="stats-strip" style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 4, marginBottom: 16 }}>

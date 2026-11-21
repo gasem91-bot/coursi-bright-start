@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { ThemeToggle } from "@/lib/theme";
+import { TradingNavItem } from "@/components/trading-entry";
 import arabicLogo from "@/assets/arabic-logo.png.asset.json";
 
 const font = "Cairo, 'Noto Sans Arabic', sans-serif";
@@ -36,6 +37,7 @@ export function PortalNav({ iconsOnly = false }: { iconsOnly?: boolean }) {
           </Link>
         );
       })}
+      <TradingNavItem className="portal-nav-link" labelClass="portal-nav-label" iconsOnly={iconsOnly} />
     </nav>
   );
 }
