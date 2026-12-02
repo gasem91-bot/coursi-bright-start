@@ -26,3 +26,4 @@
 - Avatars render only through `UserAvatar`: uploads are `profiles.avatar_url` (`upload:<uid>/…` in the private `avatars` bucket, owner-folder RLS), ready-made pictures stay in `avatar_id`; pure rules live in `avatar.ts` so picker, header and account deletion agree.
 - The learning streak is read only as `streakDays` from `ProfileContext` (rules in `learning-streak.ts`); pages never read `streak_days` themselves, so every page shows the same saved value.
 - Dashboard alerts and account rows are built only from stored records (`dashboard-alerts.ts`, `dashboard-account.ts`); rows with no stored value are hidden rather than filled in.
+- The profile skill map (`skill-map.ts`) and achievement badges (`achievement-badges.ts`) are computed only from stored progress, exam attempts and signup order; each badge's shown `rule` is the condition the code checks, so no figure or badge is ever hard-coded.
