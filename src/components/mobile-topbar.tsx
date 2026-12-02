@@ -21,7 +21,7 @@ export default function MobileTopbar() {
   }, []);
 
   // Pages with the shared header already show the logo, avatar and menu button.
-  if (pathname.startsWith("/admin") || ["/login", "/", "/dashboard", "/profile", "/achievements", "/offers", "/support"].includes(pathname)) return null;
+  if (pathname.startsWith("/admin") || ["/login", "/", "/dashboard", "/profile", "/achievements", "/offers", "/support", "/course/ai"].includes(pathname)) return null;
 
   return (
     <header className="mobile-topbar" aria-label="الشريط العلوي">

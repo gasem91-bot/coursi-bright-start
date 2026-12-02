@@ -1261,3 +1261,15 @@ body.native-android-layout {
   .ai-course-shell .course-lesson .coursi-content :is(p, li, .try-text, .flow-detail, .arch-detail) { font-size: 14px !important; line-height: 1.8 !important; }
   .ai-course-shell .course-lesson .coursi-content h3 { font-size: 16px !important; }
 }
+/* Light mode: lesson boxes and diagrams must stay readable on the light glass card. */
+.theme-light .ai-course-shell .coursi-content :is(h3, strong, .block-title, .tool-name, .adv-tool-name, .gallery-name, .svg-figure-title, .guess-q, .flow-title-s, .arch-t) { color: var(--text-primary) !important; }
+.theme-light .ai-course-shell .coursi-content :is(p, li, td, .tool-desc, .adv-tool-desc, .gallery-desc, .try-text, .flow-detail, .arch-detail, .flow-caption, .flow-desc-s, .guess-caption, .guess-a, .guess-progress) { color: var(--text-secondary) !important; }
+.theme-light .ai-course-shell .coursi-content .svg-figure .cg-t { fill: var(--text-primary) !important; }
+.theme-light .ai-course-shell .coursi-content .svg-figure :is(.cg-s, .cg-note) { fill: var(--text-secondary) !important; }
+
+/* Avatar picker dialog */
+.avatar-picker { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border); border-radius: 22px; padding: 24px; display: grid; gap: 16px; width: calc(100% - 32px); max-width: 440px; max-height: calc(100dvh - 48px); overflow-y: auto; }
+.avatar-picker h2 { font-size: 18px; font-weight: 800; }
+.avatar-picker p { font-size: 13px; color: var(--text-secondary); line-height: 1.8; }
+.avatar-picker > button { min-height: 44px; border-radius: 12px; font-family: inherit; }
+.avatar-picker > button[class*="absolute"] { min-height: 0; }
