@@ -127,6 +127,13 @@
       "when": 1793802347005,
       "tag": "0017_referral_joined_email",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796251381123,
+      "tag": "0018_profile_avatar_uploads",
+      "breakpoints": true
     }
   ]
 }

@@ -1,31 +1,11 @@
-- [x] Show the email-only referral card on signed-in Offers before the «قريباً» fitness card, button to /profile#referrals; 3 card tests added, 107 tests pass, automatic build OK, card verified signed in at desktop/390px; not published.
-- [x] Correct friends list/count to exclude pending and voided referrals; count only active reward discounts from the reconciled wallet. All 104 tests pass; automatic build OK. Signed-in UI verification unavailable because no owner account matches the preview session; not published.
-- [x] Restrict shared Stripe webhook to AI checkouts across all line-item pages; preserve non-AI wallet/referral handling, reject unknown fulfillment prices before writes, isolate AI refund revocation; 89 tests passed with mocked checkout/refund events and automatic build OK; not published.
-- [x] Update only referral reward subject/body, preserve other two referral emails, remove verified-unused legacy $2 template and preview; 30 tests pass and automatic checks build OK. One reward sample accepted by Resend for gasem91@gmail.com with exact subject and existing sample placeholders; not published.
-- [x] Update owned wording, add earliest-expiring wallet credit checkout choice and fitness coming-soon card without changing existing offers. Six bundle links accept codes; six Trading links reject them; tutor retains existing $14 session flow with separate explicit credit action.
-- [x] Synchronize wallet status with Stripe on load and verified payment/refund events; credit-link, used-code persistence and cache tests added; signed-in desktop/390px Offers and empty wallet verified, automatic checks clean.
-- [ ] Verify a real wallet credit checkout: database currently has no wallet codes; no codes or personal data were invented for testing.
-- [ ] Publish current wallet-credit changes and confirm live deployment.
-- [x] Add owner-only referral wallet, synchronized per-code rows, unlimited scrolling and concrete rule tests; QA welcome/reward/cancelled rows and clipboard checked, then fully removed.
-- [x] Segment referral/wallet records and admin filter; brand three referral emails from shared vertical config, rendered previews checked.
-- [x] Remove only the specified unused test invite; Stripe code deactivated (Stripe does not delete promotion codes). Existing AI webhook already enabled for charge.refunded; unused/used reward and duplicate refund tests pass.
-- [x] Verify signed-in desktop/390px wallet and non-admin denial; 31 tests pass and automatic checks clean.
-- [ ] Verify admin filter while signed in as owner: owner-session approval declined.
-- [ ] Publish wallet extension and confirm live deployment.
-- [x] Apply owner-approved bundle limited-time prices and existing-link promo prefills; all three cards/six links verified signed in at desktop/390px, including open-tab Dubai-midnight expiry. No other bundle placements/email prices found; 25 rule tests pass and automatic build OK.
-- [x] Publication requested for https://ai.portal.coursi.ai; deployment completion remains unverified.
-- [x] Build referral schema, 30-day capture and new-user friend-code issuance; all 8 existing profiles backfilled with valid unique codes.
-- [x] Extend verified Stripe events for first-paid rewards, redemption and refunds; enabled charge.refunded on the existing Stripe endpoint.
-- [x] Add three Arabic referral emails and admin-owned test samples; 17 rule tests and isolated real-database lifecycle checks pass (Stripe/email simulated), automatic checks OK.
-- [ ] Publish and verify the deployed referral code.
-- [x] Add all six signed-in AI + Trading bundle options with shared payment-link constants; existing flows unchanged, signed-in desktop/390px checks passed.
-- [x] Add token-protected paying-subscriber stats, excluding admins/internal tests/QA; secret saved securely, missing/invalid tokens return 401, real token returns total 2/course 2/course_ai 0 matching database counts. Eight rule tests passed; ready to publish, not published.
-- [x] Simplify Offers with existing tutor eligibility/checkout and locked next level.
-- [x] Hide referrals and remove student-visible launch urgency; retain referral infrastructure. No referral sections found elsewhere in the portal.
-- [ ] Course-only signed-in Offers verification blocked: account-session approval declined. Real $14 price and AI-assistant hidden-card state verified.
-- [x] Replace 12 avatars with supplied managed project image assets; preserve keys and circle crops. All 12 render in preview.
-- [x] Add shared full-screen lesson image viewer with landscape fallback and pinch zoom. Image/icon opening, zoom, touch pinch, fallback rotation and closing verified. Do not publish.
-- [x] Centre shared email heroes and add level badges to welcome, top-up and nudge emails without payment/access changes.
-- [x] Group admin email previews by template with level/tutor choices and selected-variant test sending.
-- [x] Render 20 level-specific variants; verify all four three-level selectors and tutor toggle signed in as admin, hosted badges and centring, no overflow at 390px. No real email sent; not published.- [ ] Add signed-in Offers Trading cross-sell section (3 levels, $35/$60, exact Stripe links, no promo), owned tutor marked «تملكه ✓»; verify desktop/390px signed in, clean build, publish.
-- [x] Email-only referral invites on account screen with counters/list; invited signups linked reusing friend code; /admin/referrals with totals and admin nav link. 15 referral tests pass.
+# Roadmap
+
+## AI portal upgrade (new look, do not publish)
+- [ ] Shared header with avatar + labelled menu (admin link for admins)
+- [ ] Dashboard glass layout (welcome, ring, KPIs, account, course, tutor, offer, journey, alerts, skeleton)
+- [ ] Course page restyle + smaller lesson text
+- [ ] /profile and /achievements restyle
+- [ ] Avatars: keep the 12 existing pictures as presets (owner's choice), add private photo upload (2 MB, square) and removal; delete photo with account
+- [ ] One shared saved streak + test
+- [ ] Copy honesty check (no countdowns / fake urgency)
+- [ ] Tests, build, QA at 1440/390 dark+light

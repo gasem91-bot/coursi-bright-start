@@ -2,21 +2,15 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import arabicLogo from "@/assets/arabic-logo.png.asset.json";
-import { ThemeToggle } from "@/lib/theme";
 import { useProfile } from "@/contexts/ProfileContext";
 import { BadgeMedallion } from "@/components/badge-medallion";
 import { getMyCertificates, type EarnedCertificate } from "@/lib/exam.functions";
 import { LEVEL_LABEL } from "@/lib/certificate";
 import { ReferralSection } from "@/components/referral-section";
 import { FriendsList } from "@/components/friends-list";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+import PortalHeader from "@/components/portal-nav";
+import { UserAvatar } from "@/components/user-avatar";
+import { AvatarPicker } from "@/components/avatar-picker";
 
 export const Route = createFileRoute("/profile")({
   component: ProfilePage,
@@ -115,7 +109,8 @@ function RadarChart({ scores }: { scores: number[] }) {
 
 function ProfilePage() {
   const navigate = useNavigate();
-  const { profile } = useProfile();
+  const { profile, streakDays } = useProfile();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [progress, setProgress] = useState<Progress[]>([]);
@@ -148,14 +143,8 @@ function ProfilePage() {
     run();
   }, [navigate]);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate({ to: "/login" });
-  };
-
   const completedChapters = progress.filter((p) => p.completed).length;
   const xp = (profile as { xp_points?: number } | null)?.xp_points ?? completedChapters * 10;
-  const streakDays = profile?.streak_days ?? 0;
   const certificates = certs.map((c) => ({
     name: `شهادة ${LEVEL_LABEL[c.level]}`,
     date: new Date(c.issuedAt).toLocaleDateString("ar-EG-u-nu-latn", { year: "numeric", month: "long", day: "numeric" }),
@@ -163,7 +152,6 @@ function ProfilePage() {
   }));
 
   const displayName = profile?.display_name?.trim() || (profile?.email || userEmail).split("@")[0];
-  const initial = (displayName || "?").trim().charAt(0).toUpperCase();
   const memberSince = profile?.created_at ? arabicMonth(new Date(profile.created_at)) : "";
 
   const lb = useMemo(() => (profile ? levelBadge(profile.level) : null), [profile]);
@@ -183,9 +171,12 @@ function ProfilePage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg-primary)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: font }}>
-        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-        <div style={{ width: 44, height: 44, borderRadius: "50%", border: "3px solid var(--border)", borderTopColor: "#7B35C0", borderRightColor: "#40C8C8", animation: "spin 0.9s linear infinite" }} />
+      <div className="ai-dashboard" dir="rtl" role="status" aria-label="جاري التحميل" aria-busy="true">
+        <div className="dashboard-skeleton-nav"><span className="dashboard-skeleton-line" /></div>
+        <main className="ai-page-main dashboard-skeleton" aria-hidden="true">
+          <section className="dashboard-glass dashboard-skeleton-welcome"><span className="dashboard-skeleton-line" /><span className="dashboard-skeleton-line" /></section>
+          <section className="dashboard-glass dashboard-skeleton-card"><span className="dashboard-skeleton-line" /><span className="dashboard-skeleton-line" /></section>
+        </main>
       </div>
     );
   }
@@ -198,38 +189,15 @@ function ProfilePage() {
   ];
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg-primary)", fontFamily: font, direction: "rtl" }}>
-      {/* Desktop nav (mobile uses MobileTopbar) */}
-      <nav style={{ position: "sticky", top: 0, zIndex: 10, background: "color-mix(in srgb, var(--bg-primary) 75%, transparent)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button type="button" aria-label="القائمة" style={{ background: "transparent", border: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", flexShrink: 0 }}>
-              <img src={arabicLogo.url} alt="COURSI" style={{ height: 56, width: "auto", display: "block" }} />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" sideOffset={8} style={{ minWidth: 200, fontFamily: font }}>
-            <DropdownMenuItem onSelect={() => navigate({ to: "/dashboard" })}>🏠 الرئيسية</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => navigate({ to: "/course/ai" })}>📚 كورسي</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => navigate({ to: "/offers" })}>🎁 العروض</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => navigate({ to: "/achievements" })}>🏅 إنجازاتي</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => navigate({ to: "/profile" })}>👤 حسابي</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={handleLogout}>🚪 خروج</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <span style={{ color: "var(--text-secondary)", fontSize: 12, flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{userEmail}</span>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-          <ThemeToggle style={{ width: 32, height: 32, fontSize: 14 }} />
-          <button onClick={handleLogout} style={{ background: "transparent", border: "1px solid var(--border)", color: "var(--text-secondary)", fontSize: 12, padding: "6px 14px", borderRadius: 20, cursor: "pointer", fontFamily: font }}>خروج</button>
-        </div>
-      </nav>
+    <div className="ai-dashboard" dir="rtl" style={{ fontFamily: font }}>
+      <PortalHeader />
 
-      <main style={{ maxWidth: 720, margin: "0 auto", padding: "28px 20px 96px" }}>
+      <main className="ai-page-main">
         {/* Profile Card */}
-        <section style={{ background: "linear-gradient(160deg, rgba(123,53,192,0.08), rgba(64,200,200,0.04))", border: "1px solid rgba(123,53,192,0.2)", borderRadius: 20, padding: 28, textAlign: "center", maxWidth: 440, margin: "0 auto 20px" }}>
-          <div style={{ width: 72, height: 72, borderRadius: "50%", background: "linear-gradient(135deg, #7B35C0, #40C8C8)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, fontWeight: 700, color: "white", margin: "0 auto 12px", boxShadow: "0 0 24px rgba(123,53,192,0.35)" }}>
-            {initial}
-          </div>
+        <section className="dashboard-glass profile-avatar-card">
+          <UserAvatar size={112} name={displayName} />
+          <button type="button" className="profile-change-photo" onClick={() => setPickerOpen(true)}>تغيير الصورة</button>
+          <AvatarPicker open={pickerOpen} onOpenChange={setPickerOpen} />
           <h1 style={{ color: "var(--text-primary)", fontWeight: 700, fontSize: 20 }}>{displayName}</h1>
           <div className="profile-medallions" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 10 }}>
             {enrolledLevels.map((enrolledLevel) => (
@@ -251,9 +219,9 @@ function ProfilePage() {
         </section>
 
         {/* Stats 2x2 */}
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12, marginBottom: 24 }}>
+        <section className="profile-stats">
           {stats.map((s) => (
-            <div key={s.label} style={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 14, padding: "16px 14px", textAlign: "center" }}>
+            <div key={s.label} className="dashboard-glass">
               <div style={{ fontSize: 22, marginBottom: 4 }}>{s.icon}</div>
               <div style={{ color: "var(--text-primary)", fontWeight: 800, fontSize: 22 }}>{s.value}</div>
               <div style={{ color: "var(--text-secondary)", fontSize: 11, marginTop: 2 }}>{s.label}</div>
@@ -262,14 +230,14 @@ function ProfilePage() {
         </section>
 
         {/* Skill Radar */}
-        <section style={{ background: "var(--card-glass)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: "1px solid var(--card-glass-border)", borderRadius: 16, padding: 20, marginBottom: 24 }}>
-          <h2 style={{ color: "var(--text-primary)", fontSize: 16, fontWeight: 700, marginBottom: 12, textAlign: "center" }}>خريطة مهاراتك</h2>
+        <section className="dashboard-glass">
+          <h2 style={{ textAlign: "center" }}>خريطة مهاراتك</h2>
           {profile && <RadarChart scores={skillScores(profile.level)} />}
         </section>
 
         {/* Certificates */}
-        <section>
-          <h2 style={{ color: "var(--accent-purple-text)", fontSize: 12, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 10 }}>شهاداتي</h2>
+        <section className="dashboard-glass">
+          <h2>شهاداتي</h2>
           {certificates.length === 0 ? (
             <div style={{ background: "var(--bg-card)", border: "1px dashed var(--border)", borderRadius: 14, padding: "22px 18px", textAlign: "center", color: "var(--text-secondary)", fontSize: 13 }}>
               أكمل أول مستوى لتحصل على شهادتك
@@ -295,14 +263,12 @@ function ProfilePage() {
           )}
         </section>
 
-        <div style={{ marginTop: 24 }}><FriendsList /><ReferralSection /></div>
+        <section className="dashboard-glass"><FriendsList /><ReferralSection /></section>
 
-        <section style={{ marginTop: 40, paddingTop: 20, borderTop: "1px solid rgba(239,68,68,0.3)" }}>
-          <h2 style={{ color: "#EF4444", fontSize: 14, fontWeight: 700, marginBottom: 6 }}>منطقة الخطر</h2>
+        <section className="dashboard-glass profile-danger">
+          <h2>منطقة الخطر</h2>
           <p style={{ color: "var(--text-secondary)", fontSize: 12, marginBottom: 12 }}>حذف حسابك وجميع بياناتك نهائياً.</p>
-          <button onClick={() => navigate({ to: "/account/delete" })} style={{ width: "100%", minHeight: 48, background: "transparent", border: "1px solid #EF4444", color: "#EF4444", borderRadius: 50, fontFamily: font, fontWeight: 700, cursor: "pointer" }}>
-            حذف الحساب
-          </button>
+          <button type="button" onClick={() => navigate({ to: "/account/delete" })}>حذف الحساب</button>
         </section>
       </main>
     </div>

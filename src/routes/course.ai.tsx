@@ -7,7 +7,7 @@ import { COURSE_CONTENT, type QuizQuestion } from "@/lib/course-content";
 import { buildUnits, unitOf, unitQuiz, type CourseUnit } from "@/lib/course-units";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ThemeToggle } from "@/lib/theme";
-import { PortalNav } from "@/components/portal-nav";
+import { PortalNav, HeaderAvatar } from "@/components/portal-nav";
 import LevelExam from "@/components/level-exam";
 import { RatingPopup } from "@/components/level-final-stage";
 import { toast } from "sonner";
@@ -360,11 +360,12 @@ function CourseAIPage() {
 
   return (
     <div
-      className={isMobile ? "coursi-shell-mobile" : undefined}
+      className={isMobile ? "ai-dashboard ai-course-shell coursi-shell-mobile" : "ai-dashboard ai-course-shell"}
       style={{ background: BG, color: "var(--text-primary)", height: "100vh", display: "flex", flexDirection: "column", fontFamily: font, overflow: "hidden" }}
     >
       {/* Top bar */}
       <div
+        className="course-header"
         style={{
           background: "color-mix(in srgb, var(--bg-primary) 85%, transparent)",
           backdropFilter: "blur(10px)",
@@ -396,11 +397,13 @@ function CourseAIPage() {
           )}
           <button
             onClick={() => navigate({ to: "/dashboard" })}
+            className="course-header-logo"
             style={{ background: "transparent", border: "none", cursor: "pointer", padding: 0, flexShrink: 0 }}
             aria-label="العودة للوحة التحكم"
           >
-            <img src={coursiLogo} alt="COURSI" style={{ height: isMobile ? 24 : 28, display: "block" }} />
+            <img src={coursiLogo} alt="كورسي" style={{ height: isMobile ? 24 : 28, display: "block" }} />
           </button>
+          <HeaderAvatar />
         </div>
 
         {!isMobile && (
@@ -436,7 +439,7 @@ function CourseAIPage() {
         )}
         {/* Sidebar (right in RTL) */}
         <aside
-          className={isMobile ? "coursi-sidebar-drawer" : undefined}
+          className={isMobile ? "course-sidebar coursi-sidebar-drawer" : "course-sidebar"}
           style={{
             width: 300,
             flexShrink: 0,
@@ -585,7 +588,7 @@ function CourseAIPage() {
         </aside>
 
         {/* Content */}
-        <main ref={contentScrollRef} style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", minWidth: 0, background: BG, paddingBottom: isMobile ? 100 : 0 }}>
+        <main ref={contentScrollRef} className="course-main" style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", minWidth: 0, background: BG, paddingBottom: isMobile ? 100 : 0 }}>
           {/* Tabs */}
           <div
             style={{
@@ -1211,7 +1214,7 @@ function ContentTab({
 
 
   return (
-    <div style={{ padding: "28px 32px" }}>
+    <div className="course-lesson" style={{ padding: "28px 32px" }}>
       <style>{CONTENT_CSS}</style>
       <div style={{ color: "var(--text-muted)", fontSize: 11, letterSpacing: 2, marginBottom: 8 }}>
         {unitTitle} · الفصل {toAr(chapterIndex + 1)}

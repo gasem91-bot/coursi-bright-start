@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { useStreak } from "@/hooks/use-streak";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ProfileProvider } from "@/contexts/ProfileContext";
+import { ProfileProvider, useProfile } from "@/contexts/ProfileContext";
 import DeepLinkHandler from "@/components/deep-link-handler";
 import PushNotificationHandler from "@/components/push-notification-handler";
 import { isNative } from "@/lib/native";
@@ -136,6 +136,7 @@ function StreakRunner() {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setUid(session?.user?.id));
     return () => sub.subscription.unsubscribe();
   }, []);
-  useStreak(uid);
+  const { refreshProfile } = useProfile();
+  useStreak(uid, () => void refreshProfile());
   return null;
 }

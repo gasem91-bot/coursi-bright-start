@@ -1,43 +1,34 @@
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { nextLearningStreak } from "@/lib/learning-streak";
 
 /**
- * Updates the user's learning streak each day they visit the portal.
- * - Same day visit → no change.
- * - Yesterday → streak += 1.
- * - Older / never → streak resets to 1.
+ * Saves the learning streak once per day the learner visits the portal,
+ * then calls onSaved so every page re-reads the one saved value.
  */
-export function useStreak(userId: string | undefined | null) {
+export function useStreak(userId: string | undefined | null, onSaved?: () => void) {
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
 
     (async () => {
-      const today = new Date().toISOString().slice(0, 10);
-      const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-
       const { data: profile } = await supabase
         .from("profiles")
         .select("streak_days, last_active_date")
         .eq("id", userId)
         .maybeSingle();
-
       if (cancelled || !profile) return;
 
-      const last = (profile as { last_active_date: string | null }).last_active_date;
-      if (last === today) return;
+      const next = nextLearningStreak(profile);
+      if (!next) return;
 
-      const current = (profile as { streak_days: number | null }).streak_days ?? 0;
-      const next = last === yesterday ? current + 1 : 1;
-
-      await supabase
-        .from("profiles")
-        .update({ streak_days: next, last_active_date: today })
-        .eq("id", userId);
+      const { error } = await supabase.from("profiles").update(next).eq("id", userId);
+      if (!error && !cancelled) onSaved?.();
     })();
 
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 }

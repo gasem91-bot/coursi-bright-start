@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { savedLearningStreak } from "@/lib/learning-streak";
 
 export interface Profile {
   id: string;
@@ -30,6 +31,8 @@ export interface Profile {
 interface ProfileContextType {
   profile: Profile | null;
   userId: string | null;
+  /** The one saved learning streak every page shows. */
+  streakDays: number;
   loading: boolean;
   refreshProfile: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: unknown }>;
@@ -38,6 +41,7 @@ interface ProfileContextType {
 const ProfileContext = createContext<ProfileContextType>({
   profile: null,
   userId: null,
+  streakDays: 0,
   loading: true,
   refreshProfile: async () => {},
   updateProfile: async () => ({ error: null }),
@@ -134,7 +138,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ProfileContext.Provider value={{ profile, userId, loading, refreshProfile, updateProfile }}>
+    <ProfileContext.Provider value={{ profile, userId, streakDays: savedLearningStreak(profile), loading, refreshProfile, updateProfile }}>
       {children}
     </ProfileContext.Provider>
   );

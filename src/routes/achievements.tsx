@@ -14,7 +14,14 @@ import { getMyCertificates, type EarnedCertificate } from "@/lib/exam.functions"
 
 export const Route = createFileRoute("/achievements")({
   component: AchievementsPage,
-  head: () => ({ meta: [{ title: "إنجازاتي — COURSI" }] }),
+  head: () => ({ meta: [
+    { title: "إنجازاتي — كورسي للذكاء الاصطناعي" },
+    { name: "description", content: "سلسلة تعلّمك ونقاطك وشاراتك وشهاداتك في كورسي للذكاء الاصطناعي." },
+    { property: "og:title", content: "إنجازاتي — كورسي للذكاء الاصطناعي" },
+    { property: "og:description", content: "سلسلة تعلّمك ونقاطك وشاراتك وشهاداتك في كورسي." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
 });
 
 const font = "Cairo, 'Noto Sans Arabic', sans-serif";
@@ -31,7 +38,7 @@ interface Badge {
 
 function AchievementsPage() {
   const navigate = useNavigate();
-  const { profile, loading: profileLoading } = useProfile();
+  const { profile, streakDays, loading: profileLoading } = useProfile();
   const [completedChapters, setCompletedChapters] = useState(0);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [completedAt, setCompletedAt] = useState<Record<string, Date>>({});
@@ -86,7 +93,7 @@ function AchievementsPage() {
   }, [loadingProgress, userId, certs, sendCertEmail]);
 
 
-  const streak = profile?.streak_days ?? 0;
+  const streak = streakDays;
   const xp = profile?.xp_points ?? 0;
   const level: Level = (profile?.level as Level) ?? "beginner";
   const loading = profileLoading || loadingProgress;
@@ -115,45 +122,46 @@ function AchievementsPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg-primary)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: font, color: "var(--text-secondary)" }}>
-        جاري التحميل...
+      <div className="ai-dashboard" dir="rtl" role="status" aria-label="جاري التحميل" aria-busy="true">
+        <div className="dashboard-skeleton-nav"><span className="dashboard-skeleton-line" /></div>
+        <main className="ai-page-main dashboard-skeleton" aria-hidden="true">
+          <section className="dashboard-glass dashboard-skeleton-welcome"><span className="dashboard-skeleton-line" /><span className="dashboard-skeleton-line" /></section>
+          <section className="dashboard-glass dashboard-skeleton-card"><span className="dashboard-skeleton-line" /><span className="dashboard-skeleton-line" /></section>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="page-content" style={{ minHeight: "100vh", background: "var(--bg-primary)", fontFamily: font, direction: "rtl", paddingBottom: 100 }}>
+    <div className="ai-dashboard" dir="rtl" style={{ fontFamily: font }}>
       <PortalHeader />
-      <div style={{ maxWidth: 720, margin: "0 auto", padding: "24px 16px" }}>
-        <h1 style={{ color: "var(--text-primary)", fontWeight: 800, fontSize: 28, marginBottom: 18 }}>إنجازاتي</h1>
+      <main className="ai-page-main">
+        <h1>إنجازاتي</h1>
 
         {/* Streak */}
-        <div style={{ background: "linear-gradient(160deg, rgba(251,113,36,0.08), transparent)", border: "1px solid rgba(251,113,36,0.2)", borderRadius: 16, padding: 28, marginBottom: 14, textAlign: "center" }}>
-          <div style={{ fontSize: 48 }}>🔥</div>
-          <div style={{ background: "linear-gradient(135deg, #7B35C0, #40C8C8)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", fontSize: 56, fontWeight: 900, lineHeight: 1 }}>
-            {streak}
-          </div>
+        <section className="dashboard-glass" style={{ textAlign: "center" }} data-streak-card>
+          <div style={{ fontSize: 44 }}>🔥</div>
+          <div className="ai-gradient-number" style={{ fontSize: 56 }} data-testid="achievements-streak">{streak}</div>
           <div style={{ color: "var(--text-primary)", fontWeight: 700, fontSize: 16, marginTop: 6 }}>أيام متواصلة من التعلّم</div>
           <p style={{ color: "var(--text-secondary)", fontSize: 13, marginTop: 6 }}>
             {streak === 0 ? "ابدأ اليوم وابنِ سلسلتك" : "استمر يومياً للحفاظ على سلسلتك 🔥"}
           </p>
-        </div>
+        </section>
 
         {/* XP */}
-        <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)", borderRadius: 16, padding: 22, marginBottom: 14 }}>
+        <section className="dashboard-glass">
           <div style={{ color: "var(--text-primary)", fontSize: 14, fontWeight: 700 }}>⭐ مجموع نقاط XP</div>
-          <div style={{ background: "linear-gradient(135deg, #7B35C0, #40C8C8)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", fontSize: 48, fontWeight: 900, marginTop: 6, lineHeight: 1 }}>
-            {xp}
-          </div>
-          <div style={{ width: "100%", height: 8, background: "var(--border)", borderRadius: 4, margin: "14px 0 8px", overflow: "hidden" }}>
+          <div className="ai-gradient-number" style={{ fontSize: 48, marginTop: 6 }}>{xp}</div>
+          <div style={{ width: "100%", height: 8, background: "var(--dashboard-track)", borderRadius: 4, margin: "14px 0 8px", overflow: "hidden" }}>
             <div style={{ height: "100%", background: "linear-gradient(90deg, #7B35C0, #40C8C8)", width: `${progressPct}%`, transition: "width 0.8s" }} />
           </div>
           <p style={{ color: "var(--text-secondary)", fontSize: 12 }}>{nextMilestone - xp} نقطة حتى المستوى التالي</p>
-        </div>
+        </section>
 
+        <section className="dashboard-glass">
         {/* Badges */}
-        <div style={{ color: "var(--accent-purple-text)", fontSize: 11, letterSpacing: 2, textTransform: "uppercase", fontWeight: 700, margin: "20px 0 12px" }}>✦ الشارات</div>
-        <div className="badges-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 20 }}>
+        <h2>الشارات</h2>
+        <div className="badges-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
           {badges.map((b) =>
             b.earned ? (
               <div key={b.id} style={{ background: "linear-gradient(160deg, rgba(123,53,192,0.08), rgba(64,200,200,0.05))", border: "1px solid rgba(123,53,192,0.25)", borderRadius: 12, padding: 16, textAlign: "center" }}>
@@ -170,8 +178,11 @@ function AchievementsPage() {
           )}
         </div>
 
+        </section>
+
         {/* Certificates */}
-        <div style={{ color: "var(--accent-purple-text)", fontSize: 11, letterSpacing: 2, textTransform: "uppercase", fontWeight: 700, margin: "20px 0 12px" }}>✦ شهاداتي</div>
+        <section className="dashboard-glass">
+        <h2>شهاداتي</h2>
         {certificates === 0 && (
           <div style={{ background: "var(--bg-card)", border: "1px dashed var(--border)", borderRadius: 14, padding: 22, textAlign: "center", color: "var(--text-secondary)", marginBottom: 12 }}>
             <div style={{ fontSize: 36 }}>🏆</div>
@@ -198,8 +209,8 @@ function AchievementsPage() {
             completedAt={certByLevel.get(l) ? new Date(certByLevel.get(l)!.issuedAt) : completedAt[l]}
           />
         ))}
-
-      </div>
+        </section>
+      </main>
     </div>
   );
 }

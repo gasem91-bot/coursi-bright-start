@@ -3,13 +3,11 @@ import { useRouter } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import arabicLogo from "@/assets/arabic-logo.png.asset.json";
-import { AvatarSvg } from "@/lib/avatars";
-import { useProfile } from "@/contexts/ProfileContext";
+import { UserAvatar } from "@/components/user-avatar";
 
 export default function MobileTopbar() {
   const router = useRouter();
   const pathname = router.state.location.pathname;
-  const { profile } = useProfile();
   const [, setEmail] = useState<string>("");
 
   useEffect(() => {
@@ -22,7 +20,8 @@ export default function MobileTopbar() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (pathname === "/login" || pathname === "/") return null;
+  // Pages with the shared header already show the logo, avatar and menu button.
+  if (pathname.startsWith("/admin") || ["/login", "/", "/dashboard", "/profile", "/achievements", "/offers", "/support"].includes(pathname)) return null;
 
   return (
     <header className="mobile-topbar" aria-label="الشريط العلوي">
@@ -36,7 +35,7 @@ export default function MobileTopbar() {
           aria-label="فتح الحساب"
           onClick={() => window.dispatchEvent(new Event("cours:open-account"))}
         >
-          <AvatarSvg id={profile?.avatar_id} size={40} />
+          <UserAvatar size={32} />
         </button>
       </div>
       <img src={arabicLogo.url} alt="COURSI" className="mt-logo-img" />

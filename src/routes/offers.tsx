@@ -1,3 +1,4 @@
+import PortalHeader from "@/components/portal-nav";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -150,6 +151,8 @@ function OffersPage() {
 
   const nextLevel = NEXT_LEVEL[level];
   return (
+    <>
+    <PortalHeader />
     <main data-page="offers" className="page-content min-h-screen bg-[var(--bg-primary)] px-4 pt-6 pb-28" dir="rtl">
       {/* Mobile-only spacing fix: the unlayered `* { margin: 0 }` global reset cancels
           Tailwind's zero-specificity space-y utilities, so card padding and the gap
@@ -300,5 +303,6 @@ function OffersPage() {
         )}
       </div>
     </main>
+    </>
   );
 }

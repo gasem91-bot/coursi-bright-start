@@ -1,77 +1,61 @@
-import { Fragment } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
+import { ArrowLeft, Award, Bell, BookOpen, Bot, Check, Flame, GraduationCap, LockKeyhole, Star, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import arabicLogo from "@/assets/arabic-logo.png.asset.json";
 import { COURSE_CONTENT } from "@/lib/course-content";
-import ShaderBackground from "@/components/ui/shader-background";
-import { ThemeToggle, useTheme } from "@/lib/theme";
 import { useProfile } from "@/contexts/ProfileContext";
-import { PortalNav } from "@/components/portal-nav";
+import PortalHeader from "@/components/portal-nav";
 import { useNativePaywall } from "@/hooks/use-native-paywall";
 import { BadgeMedallion } from "@/components/badge-medallion";
 import { TradingCard } from "@/components/trading-entry";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+import { UserAvatar, learnerDisplayName } from "@/components/user-avatar";
+import { DashboardSkeleton } from "@/components/dashboard-skeleton";
+import { dashboardCountry } from "@/lib/dashboard-account";
+import { prioritizeDashboardAlerts } from "@/lib/dashboard-alerts";
+import { getMyCertificates, type EarnedCertificate } from "@/lib/exam.functions";
+import { LEVEL_LABEL, chapterId, completedCount, isLevelComplete, totalChapters } from "@/lib/certificate";
 
 export const Route = createFileRoute("/dashboard")({
   component: DashboardPage,
   head: () => ({
-    meta: [{ title: "لوحة التحكم — COURSI AI Portal" }],
+    meta: [
+      { title: "لوحة التحكم — كورسي للذكاء الاصطناعي" },
+      { name: "description", content: "تابع تقدّمك في كورس الذكاء الاصطناعي، سلسلة تعلّمك ونقاطك وشهاداتك في كورسي." },
+      { property: "og:title", content: "لوحة التحكم — كورسي للذكاء الاصطناعي" },
+      { property: "og:description", content: "تابع تقدّمك في كورس الذكاء الاصطناعي وشهاداتك في كورسي." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
   }),
 });
 
 type Level = "beginner" | "intermediate" | "advanced";
 type Tier = "course" | "course_ai";
 
-interface Profile {
-  id: string;
-  email: string | null;
-  level: Level;
-  streak_days?: number | null;
-  xp_points?: number | null;
-  nationality_flag?: string | null;
-  nationality_code?: string | null;
-}
-interface Subscription {
-  tier: Tier;
-  status: string;
-}
-interface Progress {
-  chapter_id: string;
-  completed: boolean;
-}
+interface Subscription { tier: Tier; status: string }
+interface Progress { chapter_id: string; completed: boolean }
 
-const font = "Noto Sans Arabic, sans-serif";
-
-const levelBadge = (level: Level) => {
-  if (level === "beginner")
-    return { label: "🌱 مستوى المبتدئ", bg: "var(--accent-green-soft)", border: "var(--accent-green-border)", color: "var(--accent-green-text)" };
-  if (level === "intermediate")
-    return { label: "📈 مستوى المتوسط", bg: "var(--accent-cyan-soft)", border: "var(--accent-cyan-border)", color: "var(--accent-cyan-text)" };
-  return { label: "🔥 مستوى المتقدم", bg: "var(--accent-purple-soft)", border: "var(--accent-purple-border)", color: "var(--accent-purple-text)" };
-};
-
-const courseInfo = (level: Level) => {
-  if (level === "beginner") return { name: "أساسيات الذكاء الاصطناعي من الصفر", meta: "٨ فصول · ٤ أسابيع", total: 8 };
-  if (level === "intermediate") return { name: "الذكاء الاصطناعي للمحترفين", meta: "١٠ فصول · ٦ أسابيع", total: 10 };
-  return { name: "إتقان الذكاء الاصطناعي — بناء منتجات وأعمال", meta: "١٢ فصل · ٨ أسابيع", total: 12 };
+const LEVELS: Level[] = ["beginner", "intermediate", "advanced"];
+const LEVEL_NAME: Record<Level, string> = { beginner: "المبتدئ", intermediate: "المتوسط", advanced: "المتقدم" };
+const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const memberSinceLabel = (iso: string | undefined) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 };
 
 function DashboardPage() {
   const navigate = useNavigate();
   useNativePaywall();
-  const { profile, loading: profileLoading } = useProfile();
+  const { profile, streakDays, loading: profileLoading } = useProfile();
   const [loading, setLoading] = useState(true);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [progress, setProgress] = useState<Progress[]>([]);
-  const [userEmail, setUserEmail] = useState<string>("");
+  const [certs, setCerts] = useState<EarnedCertificate[]>([]);
+  const [userEmail, setUserEmail] = useState("");
   const [notFound, setNotFound] = useState(false);
+  const loadCerts = useServerFn(getMyCertificates);
 
   useEffect(() => {
     const run = async () => {
@@ -81,43 +65,33 @@ function DashboardPage() {
         return;
       }
       setUserEmail(session.user.email ?? "");
-
       const userId = session.user.id;
       const [{ data: s }, { data: pr }] = await Promise.all([
         supabase.from("subscriptions").select("*").eq("user_id", userId).eq("status", "active").maybeSingle(),
         supabase.from("course_progress").select("*").eq("user_id", userId),
       ]);
-
       setSubscription(s as Subscription | null);
       setProgress((pr as Progress[]) || []);
+      try {
+        setCerts(await loadCerts());
+      } catch {
+        /* certificates are optional here */
+      }
       setLoading(false);
     };
     run();
-  }, [navigate]);
+  }, [navigate, loadCerts]);
 
   useEffect(() => {
     if (!profileLoading && !profile && !loading) setNotFound(true);
   }, [profileLoading, profile, loading]);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate({ to: "/login" });
-  };
-
-  if (loading || profileLoading || (!profile && !notFound)) {
-    return (
-      <div style={{ minHeight: "100vh", background: "var(--bg-primary)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, fontFamily: font }}>
-        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-        <div style={{ width: 44, height: 44, borderRadius: "50%", border: "3px solid #1E1E1E", borderTopColor: "#7B35C0", borderRightColor: "#40C8C8", animation: "spin 0.9s linear infinite" }} />
-        <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>جاري تحميل بياناتك...</p>
-      </div>
-    );
-  }
+  if (loading || profileLoading || (!profile && !notFound)) return <DashboardSkeleton />;
 
   if (notFound || !profile) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg-primary)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: font }}>
-        <div style={{ background: "var(--card-glass)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: "1px solid var(--card-glass-border)", borderRadius: 16, padding: "28px 32px", maxWidth: 480, textAlign: "center", color: "var(--text-primary)" }}>
+      <div className="ai-dashboard" dir="rtl" style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+        <div className="dashboard-glass" style={{ maxWidth: 480, textAlign: "center", color: "var(--text-primary)" }}>
           لم يتم العثور على بياناتك. تواصل مع الدعم على support@coursi.ai
         </div>
       </div>
@@ -125,213 +99,191 @@ function DashboardPage() {
   }
 
   const level = profile.level;
-  const lb = levelBadge(level);
-  const levelTotal = COURSE_CONTENT[level].chapters.length;
-  const course = { ...courseInfo(level), meta: COURSE_CONTENT[level].meta, total: levelTotal };
-  const levelPrefix = `ai-${level}-`;
-  const completedChapters = Math.min(
-    levelTotal,
-    new Set(progress.filter((p) => p.completed && p.chapter_id.startsWith(levelPrefix)).map((p) => p.chapter_id)).size,
-  );
+  const course = COURSE_CONTENT[level];
+  const levelTotal = totalChapters(level);
+  const completedIds = new Set(progress.filter((p) => p.completed).map((p) => p.chapter_id));
+  const completedChapters = Math.min(levelTotal, completedCount(level, completedIds));
   const percentage = levelTotal > 0 ? Math.min(100, Math.round((completedChapters / levelTotal) * 100)) : 0;
+  const nextIndex = course.chapters.findIndex((_, i) => !completedIds.has(chapterId(level, i)));
+  const nextTitle = nextIndex >= 0 ? course.chapters[nextIndex]?.title : undefined;
 
-  const tierBadge = subscription?.tier === "course_ai"
-    ? { label: "باقة الكورس + مساعد AI", bg: "linear-gradient(135deg, var(--accent-purple-soft), var(--accent-cyan-soft))", border: "var(--accent-purple-border)", color: "var(--accent-cyan-text)" }
-    : { label: "باقة الكورس", bg: "var(--bg-card)", border: "var(--border)", color: "var(--text-secondary)" };
+  const hasTutor = subscription?.tier === "course_ai";
+  const packageLabel = subscription ? (hasTutor ? "باقة الكورس + مساعد AI" : "باقة الكورس") : "";
+  const savedName = profile.display_name?.trim() || "";
+  const name = learnerDisplayName(profile, userEmail) || "طالب كورسي";
+  const email = profile.email || userEmail;
+  const country = dashboardCountry(profile);
+  const memberSince = memberSinceLabel(profile.created_at);
+  const earned = new Set(certs.map((c) => c.level));
+  const currentIdx = LEVELS.indexOf(level);
+  const levelDone = (l: Level) => earned.has(l) || LEVELS.indexOf(l) < currentIdx;
+  const openAccount = (section: string) => window.dispatchEvent(new CustomEvent("cours:open-account", { detail: { section } }));
 
-  const journeyLevels: { key: Level; emoji: string; name: string }[] = [
-    { key: "beginner", emoji: "🌱", name: "المبتدئ" },
-    { key: "intermediate", emoji: "📈", name: "المتوسط" },
-    { key: "advanced", emoji: "🔥", name: "المتقدم" },
+  // Alerts come only from things that really happened on this account.
+  const alerts = prioritizeDashboardAlerts(
+    LEVELS.filter((l) => earned.has(l)).map((l) => ({
+      title: `أتممت ${LEVEL_LABEL[l]}`, text: "شهادتك جاهزة في «إنجازاتي»", icon: GraduationCap, action: () => navigate({ to: "/achievements" }),
+    })),
+    [
+      ...(!savedName ? [{ title: "أضف اسمك للشهادة", text: "اكتب اسمك كما تحب أن يظهر على شهادتك", icon: UserRound, action: () => openAccount("name") }] : []),
+      ...(isLevelComplete(level, completedIds) && !earned.has(level)
+        ? [{ title: "أكملت جميع الفصول", text: "اجتز الاختبار النهائي لتحصل على شهادتك", icon: Award, action: () => navigate({ to: "/course/ai" }) }] : []),
+      ...(nextIndex >= 0 && completedChapters > 0
+        ? [{ title: `الفصل ${nextIndex + 1} بانتظارك`, text: nextTitle ?? course.name, icon: BookOpen, action: () => navigate({ to: "/course/ai" }) }] : []),
+    ],
+  );
+
+  const kpis = [
+    { icon: Flame, value: streakDays, unit: "يوم", label: "سلسلة التعلّم", gold: true },
+    { icon: Star, value: profile.xp_points ?? 0, unit: "XP", label: "نقاط الخبرة", gold: true },
+    { icon: BookOpen, value: completedChapters, unit: `من ${levelTotal}`, label: "الفصول المكتملة", gold: false },
+    { icon: Award, value: certs.length, unit: "شهادة", label: "الشهادات", gold: false },
   ];
-  const currentIdx = journeyLevels.findIndex((l) => l.key === level);
-
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg-primary)", fontFamily: font, direction: "rtl", position: "relative" }}>
-      <DashboardShader />
-      <div style={{ position: "relative", zIndex: 1 }}>
-      {/* Navbar */}
-      <nav style={{ position: "sticky", top: 0, zIndex: 10, background: "color-mix(in srgb, var(--bg-primary) 75%, transparent)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label="القائمة"
-              className="navbar-logo dashboard-nav-logo"
-              style={{ background: "transparent", border: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", flexShrink: 0 }}
-            >
-              <img src={arabicLogo.url} alt="COURSI" style={{ height: 56, width: "auto", display: "block" }} />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" sideOffset={8} className="account-dropdown-menu" style={{ minWidth: 200, fontFamily: font }}>
-            <DropdownMenuItem className="menu-item" onSelect={() => navigate({ to: "/dashboard" })}>🏠 الرئيسية</DropdownMenuItem>
-            <DropdownMenuItem className="menu-item" onSelect={() => navigate({ to: "/course/ai" })}>📚 كورسي</DropdownMenuItem>
-            <DropdownMenuItem className="menu-item" onSelect={() => navigate({ to: "/offers" })}>🎁 العروض</DropdownMenuItem>
-            <DropdownMenuItem className="menu-item" onSelect={() => navigate({ to: "/achievements" })}>🏅 إنجازاتي</DropdownMenuItem>
-            <DropdownMenuItem className="menu-item" onSelect={() => window.dispatchEvent(new Event("cours:open-account"))}>👤 حسابي</DropdownMenuItem>
-            <DropdownMenuSeparator className="account-menu-separator" />
-            <DropdownMenuItem className="menu-item" onSelect={handleLogout}>🚪 خروج</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <PortalNav />
-        <span style={{ color: "var(--text-secondary)", fontSize: 12, flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{userEmail || "بوابة الذكاء الاصطناعي"}</span>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-          <ThemeToggle style={{ width: 32, height: 32, fontSize: 14 }} />
-          <button
-            onClick={handleLogout}
-            style={{ background: "transparent", border: "1px solid var(--border)", color: "var(--text-secondary)", fontSize: 12, padding: "6px 14px", borderRadius: 20, cursor: "pointer", fontFamily: font }}
-          >
-            خروج
-          </button>
-        </div>
-      </nav>
-
-
-      <main style={{ maxWidth: 860, margin: "0 auto", padding: "32px 24px" }}>
-        {/* Card 1: Welcome */}
-        <section style={{ background: "var(--card-glass)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: "1px solid var(--card-glass-border)", borderRadius: 16, padding: "24px 28px", marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-          <div>
-            <h2 style={{ color: "var(--text-primary)", fontWeight: 700, fontSize: 20 }}>مرحباً بك في كورسي!&nbsp;</h2>
-            <p style={{ color: "var(--text-secondary)", fontSize: 13, marginTop: 4 }}>{profile?.email}</p>
+    <div className="ai-dashboard" dir="rtl">
+      <PortalHeader />
+      <main className="dashboard-grid">
+        <section className="dashboard-glass dashboard-welcome" aria-labelledby="welcome-title">
+          <div className="dashboard-welcome-top">
+            <div className="min-w-0">
+              <p className="dashboard-eyebrow">أهلاً بك من جديد</p>
+              <h1 id="welcome-title">مرحباً {name}</h1>
+              <p className="dashboard-subtitle">واصل رحلتك — كل فصل يقرّبك من شهادتك.</p>
+            </div>
+            <Link to="/profile" className="dashboard-welcome-account" aria-label="حسابي">
+              <UserAvatar size={64} name={name} />
+              <span>حسابي</span>
+            </Link>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 0 }}>
-            <span style={{ borderRadius: 30, padding: "8px 18px", fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", gap: 8, background: lb.bg, border: `1px solid ${lb.border}`, color: lb.color }}>
-              {lb.label}
-            </span>
-            <span style={{ borderRadius: 20, padding: "5px 14px", fontSize: 12, fontWeight: 600, marginTop: 8, background: tierBadge.bg, border: `1px solid ${tierBadge.border}`, color: tierBadge.color }}>
-              {tierBadge.label}
-            </span>
+          <div className="dashboard-pills">
+            <span className="dashboard-pill"><GraduationCap size={16} />{LEVEL_LABEL[level]}</span>
+            {packageLabel && <span className="dashboard-pill dashboard-pill-gold">{packageLabel}</span>}
           </div>
         </section>
-        <TradingCard />
 
-        {/* Stats strip */}
-        <div className="stats-strip" style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 4, marginBottom: 16 }}>
-          {[
-            { icon: "🔥", value: `${profile?.streak_days ?? 0} يوم`, color: "#fb923c", section: null as string | null },
-            { icon: "⭐", value: `${profile?.xp_points ?? 0} XP`, color: "var(--accent-purple-text)", section: null },
-            { icon: "📚", value: `${completedChapters} فصل`, color: "var(--accent-cyan-text)", section: null },
-            { icon: profile?.nationality_flag ?? "🏳️", value: profile?.nationality_flag ? (profile.nationality_name ?? "") : "حدّد دولتك", color: "var(--text-primary)", section: "nationality" },
-          ].map((s, i) => {
-            const isClickable = !!s.section;
-            return (
-              <div
-                key={i}
-                role={isClickable ? "button" : undefined}
-                tabIndex={isClickable ? 0 : undefined}
-                onClick={isClickable ? () => window.dispatchEvent(new CustomEvent("cours:open-account", { detail: { section: s.section } })) : undefined}
-                onKeyDown={isClickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.dispatchEvent(new CustomEvent("cours:open-account", { detail: { section: s.section } })); } } : undefined}
-                style={{ flex: "0 0 auto", background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 30, padding: "10px 18px", fontSize: 13, fontWeight: 700, color: s.color, whiteSpace: "nowrap", cursor: isClickable ? "pointer" : "default" }}
-              >
-                {s.icon} {s.value}
+        <section className="dashboard-glass dashboard-progress" aria-label="تقدّمك في الكورس">
+          <div className="dashboard-ring" role="progressbar" aria-valuenow={percentage} aria-valuemin={0} aria-valuemax={100} aria-label="تقدّم الكورس">
+            <svg viewBox="0 0 160 160" aria-hidden="true">
+              <defs><linearGradient id="dashboard-progress-gradient" x1="0" y1="0" x2="1" y2="1"><stop stopColor="var(--dashboard-violet)" /><stop offset="0.6" stopColor="var(--dashboard-orchid)" /><stop offset="1" stopColor="var(--dashboard-cyan)" /></linearGradient></defs>
+              <circle cx="80" cy="80" r="67" className="dashboard-ring-track" />
+              <circle cx="80" cy="80" r="67" className="dashboard-ring-value" pathLength="100" strokeDasharray={`${percentage} 100`} />
+            </svg>
+            <strong><span>{percentage}</span>{" "}<small>%</small></strong>
+          </div>
+          <div>
+            <h2>تقدّمك في الكورس</h2>
+            <p>{completedChapters === 0 ? "ابدأ كورسك الآن وتتبّع تقدّمك هنا" : `${completedChapters} من ${levelTotal} فصل مكتمل`}</p>
+          </div>
+        </section>
+
+        <div className="dashboard-kpis">
+          {kpis.map((tile) => (
+            <div className={`dashboard-glass dashboard-kpi ${tile.gold ? "dashboard-kpi-gold" : ""}`} key={tile.label} data-kpi={tile.label}>
+              <span className="dashboard-icon-square"><tile.icon size={23} /></span>
+              <div className="min-w-0">
+                <div className="dashboard-kpi-value"><span>{tile.value}</span>{" "}<small dir={tile.unit === "XP" ? "ltr" : undefined}>{tile.unit}</small></div>
+                <p>{tile.label}</p>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
 
+        <div className="dashboard-full"><TradingCard /></div>
 
-
-        {/* Card 2: Progress */}
-        <section style={{ background: "var(--card-glass)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: "1px solid var(--card-glass-border)", borderRadius: 16, padding: "24px 28px", marginBottom: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ color: "var(--accent-purple-text)", fontSize: 11, letterSpacing: 2, textTransform: "uppercase", fontWeight: 700 }}>تقدّمك في الكورس</span>
-            <span style={{ color: "var(--accent-cyan-text)", fontWeight: 700, fontSize: 22 }}>{percentage}%</span>
-          </div>
-          <div style={{ width: "100%", height: 8, background: "var(--border)", borderRadius: 4, margin: "14px 0 10px", overflow: "hidden" }}>
-            <div style={{ height: "100%", background: "linear-gradient(90deg, #7B35C0, #40C8C8)", borderRadius: 4, width: `${percentage}%`, transition: "width 0.8s ease" }} />
-          </div>
-          {percentage === 0 ? (
-            <p style={{ color: "var(--text-secondary)", fontSize: 13 }}>ابدأ كورسك الآن وتتبّع تقدّمك هنا</p>
-          ) : (
-            <p style={{ color: "var(--text-secondary)", fontSize: 13 }}>{completedChapters} من {course.total} فصل مكتمل</p>
-          )}
-        </section>
-
-        {/* Card 3: Course */}
-        <section className="dashboard-course-badge-card" style={{ background: "var(--dashboard-course-bg)", border: "1px solid var(--dashboard-course-border)", borderRadius: 16, marginBottom: 16, position: "relative" }}>
-          <BadgeMedallion level={level} size={112} className="dashboard-course-medallion" />
-          {COURSE_CONTENT[level]?.coverImage && (
-            <div className="course-card-cover" style={{ overflow: "hidden", borderRadius: "15px 15px 0 0" }}>
-              <img
-                src={COURSE_CONTENT[level].coverImage}
-                alt={course.name}
-                className="course-cover-img"
-                loading="lazy"
-              />
-              <div className="course-cover-overlay" />
+        <section className="dashboard-glass dashboard-course" aria-labelledby="current-course-title">
+          {course.coverImage && <div className="dashboard-cover"><img src={course.coverImage} alt="" loading="lazy" /></div>}
+          <div className="dashboard-course-body">
+            <div className="dashboard-course-info">
+              <BadgeMedallion level={level} size={72} />
+              <div className="min-w-0">
+                <p className="dashboard-eyebrow">كورسك الحالي</p>
+                <h2 id="current-course-title">{course.name}</h2>
+                <p className="dashboard-subtitle">{course.meta}</p>
+                {nextTitle && <p className="dashboard-next-chapter">الفصل التالي: {nextTitle}</p>}
+              </div>
             </div>
-          )}
-          <div className="course-card-body" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap", padding: "24px 28px" }}>
-            <div>
-              <div style={{ color: "var(--accent-purple-text)", fontSize: 11, letterSpacing: 2, textTransform: "uppercase", fontWeight: 700 }}>✦ كورسك الحالي</div>
-              <div style={{ color: "var(--text-primary)", fontWeight: 700, fontSize: 18, marginTop: 6 }}>{course.name}</div>
-              <div style={{ color: "var(--text-secondary)", fontSize: 13, marginTop: 4 }}>{course.meta}</div>
+            <div className="dashboard-course-actions">
+              <button type="button" className="dashboard-action dashboard-continue" onClick={() => { window.location.href = "/course/ai"; }}>
+                {completedChapters === 0 ? "ابدأ الكورس ←" : "تابع من حيث توقفت ←"}
+              </button>
+              {earned.has(level) && (
+                <button type="button" className="dashboard-secondary-action" onClick={() => navigate({ to: "/achievements" })}><GraduationCap size={18} />حمّل شهادتك</button>
+              )}
             </div>
-            <button
-              onClick={() => { window.location.href = "/course/ai"; }}
-              style={{ background: "linear-gradient(135deg, #7B35C0, #40C8C8)", color: "white", fontFamily: font, fontSize: 14, fontWeight: 700, padding: "12px 24px", borderRadius: 50, border: "none", cursor: "pointer", whiteSpace: "nowrap", boxShadow: "0 0 20px rgba(123,53,192,0.3)" }}
-            >
-              {completedChapters === 0 ? "ابدأ الكورس ←" : "تابع من حيث توقفت ←"}
-            </button>
+            <div className="dashboard-course-track"><div style={{ width: `${percentage}%` }} /></div>
           </div>
         </section>
 
-        {/* Offers teaser */}
-        <section
-          onClick={() => navigate({ to: "/offers" })}
-          style={{ cursor: "pointer", background: "linear-gradient(160deg, rgba(123,53,192,0.08), transparent)", border: "1px solid rgba(123,53,192,0.2)", borderRadius: 14, padding: 16, marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}
-        >
-          <div>
-            <div style={{ color: "var(--text-primary)", fontWeight: 700, fontSize: 14 }}>🎁 عرض خاص لك</div>
+        <section className={`dashboard-glass dashboard-tutor ${!hasTutor ? "dashboard-locked" : ""}`} aria-labelledby="tutor-title">
+          <div className="dashboard-card-heading">
+            <h2 id="tutor-title"><Bot size={22} />مساعد AI</h2>
+            {hasTutor ? <span className="dashboard-online">ضمن باقتك</span> : <LockKeyhole size={19} aria-label="مقفل" />}
           </div>
-          <button style={{ background: "linear-gradient(135deg, #7B35C0, #40C8C8)", color: "white", border: "none", padding: "8px 16px", borderRadius: 30, fontFamily: font, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
-            عرض الآن ←
-          </button>
+          <p className="dashboard-subtitle" style={{ marginBottom: 12 }}>
+            {hasTutor ? "مساعدك الذكي جاهز داخل صفحة الكورس للإجابة عن أسئلتك." : "أضف مساعد AI ليجيب عن أسئلتك ويشرح مفاهيم الكورس."}
+          </p>
+          <ul className="dashboard-tutor-points">
+            {["يشرح أي فكرة من الفصل بطريقة أبسط", "يجيب عن أسئلتك أثناء الدراسة", "متاح داخل صفحة الكورس"].map((text) => <li key={text}><Check size={16} />{text}</li>)}
+          </ul>
+          {hasTutor
+            ? <button type="button" className="dashboard-action w-full" onClick={() => { window.location.href = "/course/ai"; }}><Bot size={18} />اسأل مساعدك</button>
+            : <button type="button" className="dashboard-action w-full" onClick={() => navigate({ to: "/offers" })}><LockKeyhole size={16} />اعرض الترقية ←</button>}
         </section>
 
+        <section className="dashboard-glass dashboard-journey" aria-labelledby="journey-title">
+          <h2 id="journey-title">رحلتك لا تنتهي هنا</h2>
+          <div className="dashboard-levels">
+            {LEVELS.map((l) => {
+              const done = levelDone(l);
+              const current = l === level;
+              return (
+                <div key={l} data-level={l} className={`dashboard-level ${current ? "dashboard-level-current" : ""} ${done ? "dashboard-level-done" : ""} ${!done && !current ? "dashboard-level-locked" : ""}`}>
+                  <span className="dashboard-level-icon">{done ? <Check size={22} /> : current ? <BookOpen size={22} /> : <LockKeyhole size={20} />}</span>
+                  <div>
+                    <h3>{LEVEL_NAME[l]}</h3>
+                    <p>{done ? "أتممته ✓" : current ? "مستواك الحالي" : "المستوى التالي"}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
-        {/* Card 4: Upgrade (only beginner/intermediate) */}
-        {level !== "advanced" && (
-          <section style={{ background: "var(--card-glass)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: "1px solid var(--card-glass-border)", borderRadius: 16, padding: "20px 28px" }}>
-            <div style={{ color: "var(--accent-purple-text)", fontSize: 11, letterSpacing: 2, textTransform: "uppercase", fontWeight: 700, marginBottom: 16 }}>✦ رحلتك لا تنتهي هنا</div>
-            <div style={{ display: "flex", alignItems: "stretch", gap: 8 }}>
-              {journeyLevels.map((jl, i) => {
-                const isCurrent = i === currentIdx;
-                const isCompleted = i < currentIdx;
-                const boxStyle: React.CSSProperties = isCurrent
-                  ? { border: "1px solid var(--journey-current-border)", background: "var(--journey-current-bg)" }
-                  : isCompleted
-                  ? { border: "1px solid var(--journey-completed-border)", background: "var(--journey-completed-bg)", opacity: 0.6 }
-                  : { border: "1px solid var(--journey-future-border)", background: "var(--journey-future-bg)", opacity: "var(--journey-future-opacity)" };
-                const labelText = isCurrent ? "مستواك الحالي" : isCompleted ? "✓ أتممته" : "المستوى التالي";
-                const labelColor = isCurrent ? "var(--accent-cyan-text)" : isCompleted ? "var(--accent-green-text)" : "var(--text-secondary)";
-                return (
-                  <Fragment key={jl.key}>
-                    <div style={{ flex: 1, textAlign: "center", padding: 14, borderRadius: 12, ...boxStyle }}>
-                      <div style={{ fontSize: 28 }}>{jl.emoji}</div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", marginTop: 4 }}>{jl.name}</div>
-                      <div style={{ fontSize: 11, color: labelColor, marginTop: 4 }}>{labelText}</div>
-                    </div>
-                    {i < journeyLevels.length - 1 && (
-                      <div style={{ flexShrink: 0, fontSize: 20, color: "var(--text-secondary)", opacity: 0.3, alignSelf: "center" }}>←</div>
-                    )}
-                  </Fragment>
-                );
-              })}
+        <section className="dashboard-glass dashboard-account dashboard-account-card" aria-labelledby="account-title">
+          <div className="dashboard-account-heading">
+            <h2 id="account-title"><UserRound size={20} />معلومات حسابي</h2>
+            <Link to="/profile" className="dashboard-secondary-action" style={{ textDecoration: "none" }}>تعديل ←</Link>
+          </div>
+          <dl>
+            <div><dt>الاسم</dt><dd>{name}</dd></div>
+            <div><dt>البريد الإلكتروني</dt><dd><bdi>{email}</bdi></dd></div>
+            {packageLabel && <div><dt>الباقة</dt><dd>{packageLabel}</dd></div>}
+            {memberSince && <div><dt>عضو منذ</dt><dd>{memberSince}</dd></div>}
+            {country.known && <div><dt>الدولة</dt><dd>{country.flag} {country.name}</dd></div>}
+          </dl>
+        </section>
+
+        {alerts.length > 0 && (
+          <section className="dashboard-glass dashboard-alerts" aria-labelledby="alerts-title">
+            <h2 id="alerts-title"><Bell size={20} />التنبيهات</h2>
+            <div className="dashboard-alert-list">
+              {alerts.map((alert) => (
+                <button type="button" key={alert.title} className="dashboard-alert" onClick={alert.action}>
+                  <span className="dashboard-alert-icon"><alert.icon size={19} /></span>
+                  <span className="min-w-0"><strong>{alert.title}</strong><small>{alert.text}</small></span>
+                  <ArrowLeft size={16} />
+                </button>
+              ))}
             </div>
           </section>
         )}
+
+        <section className={`dashboard-glass dashboard-offer ${alerts.length === 0 ? "dashboard-full" : ""}`} onClick={() => navigate({ to: "/offers" })} aria-labelledby="offer-title">
+          <h2 id="offer-title">🎁 عرض خاص لك</h2>
+          <button type="button" className="dashboard-action">عرض الآن ←</button>
+        </section>
       </main>
-      </div>
     </div>
   );
 }
-
-function DashboardShader() {
-  const { theme } = useTheme();
-  const isLight = theme === "light";
-  return <ShaderBackground variant={isLight ? "light" : "dark"} style={{ opacity: isLight ? 0.28 : 1 }} />;
-}
-
-

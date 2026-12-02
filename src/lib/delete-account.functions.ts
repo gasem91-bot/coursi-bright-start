@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { avatarPathsToDelete } from "./avatar";
 
 const exitInput = z.object({
   reason: z.enum(["no_time", "content_fit", "price", "finished", "other"]).nullable().optional(),
@@ -71,6 +72,10 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       .from("task_submissions").select("file_path").eq("user_id", userId);
     const paths = (files ?? []).map((f) => f.file_path).filter((p): p is string => !!p);
     if (paths.length) await supabaseAdmin.storage.from("task-submissions").remove(paths);
+
+    // Uploaded profile photos (private folder named after the user id)
+    const { data: photos } = await supabaseAdmin.storage.from("avatars").list(userId, { limit: 1000 });
+    if (photos?.length) await supabaseAdmin.storage.from("avatars").remove(avatarPathsToDelete(userId, photos));
 
     const personal = [
       "course_progress", "exam_attempts", "task_submissions", "certificates",

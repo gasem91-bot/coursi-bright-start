@@ -5,7 +5,8 @@ import { useTheme } from "@/lib/theme";
 import { useProfile } from "@/contexts/ProfileContext";
 import { toast } from "sonner";
 import { openExternal } from "@/lib/native";
-import { AvatarSvg, AVATAR_IDS, DEFAULT_AVATAR_ID } from "@/lib/avatars";
+import { UserAvatar } from "@/components/user-avatar";
+import { AvatarPicker } from "@/components/avatar-picker";
 
 const font = "Cairo, 'Noto Sans Arabic', sans-serif";
 
@@ -50,6 +51,7 @@ export default function AccountPanel() {
   const [open, setOpen] = useState(false);
   const [sub, setSub] = useState<SubRow | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -110,7 +112,7 @@ export default function AccountPanel() {
 
         {/* User Info */}
         <div style={{ margin: 16, background: "linear-gradient(160deg, rgba(123,53,192,0.08), rgba(64,200,200,0.05))", border: "1px solid rgba(123,53,192,0.2)", borderRadius: 14, padding: 18, textAlign: "center" }}>
-          <div style={{ display: "inline-flex" }}><AvatarSvg id={profile?.avatar_id} size={64} /></div>
+          <div style={{ display: "inline-flex" }}><UserAvatar size={64} name={name} /></div>
           <div style={{ color: "var(--text-primary)", fontWeight: 700, fontSize: 16, marginTop: 8 }}>{name}</div>
           {profile?.nationality_flag && (
             <div style={{ color: "var(--text-secondary)", fontSize: 13, marginTop: 2 }}>{profile.nationality_flag} {profile.nationality_name}</div>
@@ -129,28 +131,8 @@ export default function AccountPanel() {
           <SectionLabel>✦ إعدادات الحساب</SectionLabel>
 
           <PanelItem id="panel-section-avatar" icon="🙂" label="الصورة الرمزية" open={expanded === "avatar"} onClick={() => toggleItem("avatar")}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, padding: "4px 0" }} role="radiogroup" aria-label="اختر صورتك الرمزية">
-              {AVATAR_IDS.map((aid) => {
-                const selected = (profile?.avatar_id ?? DEFAULT_AVATAR_ID) === aid;
-                return (
-                  <button
-                    key={aid}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    aria-label={`صورة رمزية ${aid.slice(1)}`}
-                    onClick={async () => {
-                      const { error } = await updateProfile({ avatar_id: aid });
-                      if (error) toast.error("تعذّر الحفظ");
-                      else toast.success("تم تحديث الصورة الرمزية ✓");
-                    }}
-                    style={{ background: "transparent", border: selected ? "3px solid #40C8C8" : "3px solid transparent", borderRadius: "50%", padding: 2, cursor: "pointer", display: "flex", justifyContent: "center" }}
-                  >
-                    <AvatarSvg id={aid} size={52} />
-                  </button>
-                );
-              })}
-            </div>
+            <button type="button" onClick={() => setAvatarPickerOpen(true)} style={ctaButtonStyle}>تغيير الصورة</button>
+            <AvatarPicker open={avatarPickerOpen} onOpenChange={setAvatarPickerOpen} />
           </PanelItem>
 
           <PanelItem id="panel-section-personal" icon="📇" label="البيانات الشخصية (اختياري)" open={expanded === "personal"} onClick={() => toggleItem("personal")}>
