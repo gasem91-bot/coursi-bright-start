@@ -10,6 +10,8 @@ import CertificateCard from "@/components/certificate-card";
 import { BadgeMedallion } from "@/components/badge-medallion";
 import { completedCount, isLevelComplete, totalChapters, type Level as CertLevel } from "@/lib/certificate";
 import { getMyCertificates, type EarnedCertificate } from "@/lib/exam.functions";
+import { buildBadges } from "@/lib/achievement-badges";
+import { getMyBadgeFacts, type StoredBadgeFacts } from "@/lib/achievement-badges.functions";
 
 
 export const Route = createFileRoute("/achievements")({
@@ -28,14 +30,6 @@ const font = "Cairo, 'Noto Sans Arabic', sans-serif";
 
 type Level = "beginner" | "intermediate" | "advanced";
 
-interface Badge {
-  id: string;
-  icon: string;
-  name: string;
-  earned: boolean;
-  level?: CertLevel;
-}
-
 function AchievementsPage() {
   const navigate = useNavigate();
   const { profile, streakDays, loading: profileLoading } = useProfile();
@@ -47,6 +41,8 @@ function AchievementsPage() {
   const [loadingProgress, setLoadingProgress] = useState(true);
   const [certs, setCerts] = useState<EarnedCertificate[]>([]);
   const loadCerts = useServerFn(getMyCertificates);
+  const [badgeFacts, setBadgeFacts] = useState<StoredBadgeFacts | null>(null);
+  const loadBadgeFacts = useServerFn(getMyBadgeFacts);
 
   useEffect(() => {
     (async () => {
@@ -79,9 +75,14 @@ function AchievementsPage() {
       } catch {
         /* certificates are optional here */
       }
+      try {
+        setBadgeFacts(await loadBadgeFacts());
+      } catch {
+        /* without stored facts the two data-based badges stay locked */
+      }
       setLoadingProgress(false);
     })();
-  }, [navigate, loadCerts]);
+  }, [navigate, loadCerts, loadBadgeFacts]);
 
   // Once a level is fully complete, send the branded certificate email (once per level).
   const sendCertEmail = useServerFn(sendCertificateEmail);
@@ -106,16 +107,13 @@ function AchievementsPage() {
     profile?.display_name?.trim() || (profile?.email || userEmail || "").split("@")[0] || "طالب كورسي";
 
 
-  const badges: Badge[] = [
-    { id: "beginner_ai", icon: "🌱", name: "مبتدئ AI", earned: isLevelComplete("beginner", completedIds), level: "beginner" },
-    { id: "intermediate_ai", icon: "📈", name: "متوسط AI", earned: isLevelComplete("intermediate", completedIds), level: "intermediate" },
-    { id: "advanced_ai", icon: "🔥", name: "متقدم AI", earned: isLevelComplete("advanced", completedIds), level: "advanced" },
-    { id: "streak_7", icon: "🔥", name: "٧ أيام متواصلة", earned: streak >= 7 },
-    { id: "streak_30", icon: "⚡", name: "٣٠ يوم متواصل", earned: streak >= 30 },
-    { id: "perfect_quiz", icon: "💯", name: "اختبار مثالي", earned: xp >= 30 },
-    { id: "first_cert", icon: "🏆", name: "أول شهادة", earned: certificates > 0 },
-    { id: "early_bird", icon: "🐦", name: "من الأوائل", earned: true },
-  ];
+  const badges = buildBadges({
+    completedIds,
+    streakDays: streak,
+    certificates,
+    signupRank: badgeFacts?.signupRank ?? null,
+    examScores: badgeFacts?.examScores ?? [],
+  });
 
   const nextMilestone = Math.max(100, Math.ceil((xp + 1) / 100) * 100);
   const progressPct = ((xp % 100) / 100) * 100;
@@ -164,14 +162,16 @@ function AchievementsPage() {
         <div className="badges-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
           {badges.map((b) =>
             b.earned ? (
-              <div key={b.id} style={{ background: "linear-gradient(160deg, rgba(123,53,192,0.08), rgba(64,200,200,0.05))", border: "1px solid rgba(123,53,192,0.25)", borderRadius: 12, padding: 16, textAlign: "center" }}>
+              <div key={b.id} data-badge={b.id} data-earned="true" style={{ background: "linear-gradient(160deg, rgba(123,53,192,0.08), rgba(64,200,200,0.05))", border: "1px solid rgba(123,53,192,0.25)", borderRadius: 12, padding: 16, textAlign: "center" }}>
                 {b.level ? <BadgeMedallion level={b.level} size={92} style={{ margin: "0 auto" }} /> : <div style={{ fontSize: 32 }}>{b.icon}</div>}
                 <div style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 700, marginTop: 6 }}>{b.name}</div>
+                <div style={{ color: "var(--text-secondary)", fontSize: 10.5, lineHeight: 1.5, marginTop: 4 }}>{b.rule}</div>
               </div>
             ) : (
-              <div key={b.id} style={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 12, padding: 16, textAlign: "center", opacity: b.level ? 1 : 0.35, filter: b.level ? undefined : "grayscale(100%)" }}>
+              <div key={b.id} data-badge={b.id} data-earned="false" style={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 12, padding: 16, textAlign: "center", opacity: b.level ? 1 : 0.45, filter: b.level ? undefined : "grayscale(100%)" }}>
                 {b.level ? <BadgeMedallion level={b.level} locked size={92} style={{ margin: "0 auto" }} /> : <div style={{ fontSize: 32 }}>{b.icon}</div>}
                 <div style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 700, marginTop: 6 }}>{b.name}</div>
+                <div style={{ color: "var(--text-secondary)", fontSize: 10.5, lineHeight: 1.5, marginTop: 4 }}>{b.rule}</div>
                 <div style={{ color: "var(--text-muted)", fontSize: 10, marginTop: 2 }}>قيد الإنجاز</div>
               </div>
             ),

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +11,7 @@ import { FriendsList } from "@/components/friends-list";
 import PortalHeader from "@/components/portal-nav";
 import { UserAvatar } from "@/components/user-avatar";
 import { AvatarPicker } from "@/components/avatar-picker";
+import { SKILL_AXES, computeSkillScores, hasSkillActivity } from "@/lib/skill-map";
 
 export const Route = createFileRoute("/profile")({
   component: ProfilePage,
@@ -46,14 +47,6 @@ const levelBadge = (level: Level) => {
   if (level === "intermediate") return { label: "📈 مستوى المتوسط", bg: "var(--accent-cyan-soft)", border: "var(--accent-cyan-border)", color: "var(--accent-cyan-text)" };
   return { label: "🔥 مستوى المتقدم", bg: "var(--accent-purple-soft)", border: "var(--accent-purple-border)", color: "var(--accent-purple-text)" };
 };
-
-const skillScores = (level: Level): number[] => {
-  if (level === "beginner") return [18, 15, 10, 8, 5];
-  if (level === "intermediate") return [55, 50, 40, 30, 25];
-  return [88, 82, 75, 70, 65];
-};
-
-const skillAxes = ["المفاهيم", "الأدوات", "الـ Prompting", "البناء", "الاستراتيجية"];
 
 const arabicMonth = (d: Date) => {
   const months = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -95,7 +88,7 @@ function RadarChart({ scores }: { scores: number[] }) {
         const [x, y] = point(i, v);
         return <circle key={i} cx={x} cy={y} r={3.5} fill="#40C8C8" stroke="#fff" strokeWidth="1" />;
       })}
-      {skillAxes.map((label, i) => {
+      {SKILL_AXES.map((label, i) => {
         const [x, y] = point(i, 122);
         return (
           <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize="11" fill="var(--text-secondary)" fontFamily={font}>
@@ -144,6 +137,11 @@ function ProfilePage() {
   }, [navigate]);
 
   const completedChapters = progress.filter((p) => p.completed).length;
+  const skills = useMemo(
+    () => computeSkillScores(new Set(progress.filter((p) => p.completed).map((p) => p.chapter_id))),
+    [progress],
+  );
+  const skillsStarted = hasSkillActivity(skills);
   const xp = (profile as { xp_points?: number } | null)?.xp_points ?? completedChapters * 10;
   const certificates = certs.map((c) => ({
     name: `شهادة ${LEVEL_LABEL[c.level]}`,
@@ -232,7 +230,24 @@ function ProfilePage() {
         {/* Skill Radar */}
         <section className="dashboard-glass">
           <h2 style={{ textAlign: "center" }}>خريطة مهاراتك</h2>
-          {profile && <RadarChart scores={skillScores(profile.level)} />}
+          <RadarChart scores={skills.map((sk) => sk.pct)} />
+          <ul data-testid="skill-map-list" style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gap: 6 }}>
+            {skills.map((sk) => (
+              <li key={sk.label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13, color: "var(--text-secondary)" }}>
+                <span>{sk.label}</span>
+                <span dir="ltr" style={{ color: "var(--text-primary)", fontWeight: 700 }}>{sk.pct}% · {sk.done}/{sk.total}</span>
+              </li>
+            ))}
+          </ul>
+          {skillsStarted ? (
+            <p style={{ color: "var(--text-muted)", fontSize: 12, textAlign: "center", marginTop: 12 }}>
+              تُحسب كل مهارة من الفصول التي أتممتها واجتزت اختبار وحدتها.
+            </p>
+          ) : (
+            <p data-testid="skill-map-empty" style={{ color: "var(--text-secondary)", fontSize: 13, textAlign: "center", marginTop: 12 }}>
+              لا توجد بيانات بعد — <Link to="/course/ai" style={{ color: "var(--accent-purple-text)", fontWeight: 700 }}>ابدأ الكورس</Link> لتظهر مهاراتك هنا.
+            </p>
+          )}
         </section>
 
         {/* Certificates */}
