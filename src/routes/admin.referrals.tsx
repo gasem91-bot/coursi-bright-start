@@ -52,7 +52,7 @@ function AdminReferralsPage() {
   return (
     <div className="ai-dashboard" dir="rtl">
       <PortalHeader />
-      <main className="ai-page-main ai-page-wide" data-page="admin-referrals">
+      <main className="ai-page-main ai-page-wide ai-admin" data-page="admin-referrals">
         <div className="ai-page-head">
           <h1>الدعوات</h1>
           <nav className="ai-page-links" aria-label="صفحات المشرف">

@@ -75,28 +75,8 @@ function ResetPasswordPage() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "var(--bg-primary)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "24px",
-      }}
-    >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "440px",
-          background: "var(--bg-card)",
-          border: "1px solid var(--border)",
-          borderRadius: "20px",
-          padding: "32px 24px",
-          direction: "rtl",
-          textAlign: "right",
-        }}
-      >
+    <div className="ai-dashboard ai-auth-shell">
+      <div className="dashboard-glass ai-auth-card" dir="rtl">
         <img
           src={coursiLogo.url}
           alt="COURSI"

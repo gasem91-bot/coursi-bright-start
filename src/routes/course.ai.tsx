@@ -623,9 +623,10 @@ function CourseAIPage() {
                   onClick={() => setActiveTab(t)}
                   style={{
                     background: isActive ? "linear-gradient(135deg,#7B35FF,#00D4C8)" : "transparent",
-                    color: isActive ? "var(--text-primary)" : "var(--text-muted)",
-                    border: isActive ? "none" : "1px solid #1E1E1E",
-                    borderBottom: "none",
+                    color: isActive ? "#fff" : "var(--text-secondary)",
+                    borderStyle: "solid",
+                    borderColor: "var(--border)",
+                    borderWidth: isActive ? 0 : "1px 1px 0 1px",
                     padding: "8px 20px",
                     borderRadius: "20px 20px 0 0",
                     fontSize: 13,
@@ -1358,7 +1359,7 @@ function QuizTab({
             onClick={onRetry}
             style={{
               background: "linear-gradient(135deg,#7B35FF,#00D4C8)",
-              color: "var(--text-primary)",
+              color: "#fff",
               fontSize: 15,
               fontWeight: 700,
               padding: 16,
@@ -1424,7 +1425,7 @@ function QuizTab({
             onClick={onNextChapter}
             style={{
               background: "linear-gradient(135deg,#7B35FF,#00D4C8)",
-              color: "var(--text-primary)",
+              color: "#fff",
               fontSize: 15,
               fontWeight: 700,
               padding: 16,
@@ -1473,7 +1474,7 @@ function QuizTab({
       <div style={{ color: "var(--text-muted)", fontSize: 11, letterSpacing: 2, marginBottom: 10 }}>
         السؤال {toAr(currentQ + 1)}
       </div>
-      <div style={{ color: "#DDD", fontSize: 18, fontWeight: 700, marginBottom: 20, lineHeight: 1.6 }}>
+      <div style={{ color: "var(--text-primary)", fontSize: 18, fontWeight: 700, marginBottom: 20, lineHeight: 1.6 }}>
         {q.question}
       </div>
 
@@ -1517,7 +1518,7 @@ function QuizTab({
               marginBottom: 10,
               fontFamily: font,
               transition: "all 0.2s",
-              color: "#DDD",
+              color: "var(--text-primary)",
               fontSize: 14,
               textAlign: "right",
             }}
@@ -1553,7 +1554,7 @@ function QuizTab({
             background: answered ? "rgba(0,212,200,0.08)" : "rgba(197,84,94,0.08)",
             border: `1px solid ${answered ? "#00D4C8" : "#C5545E"}`,
             borderRadius: 10,
-            color: "#DDD",
+            color: "var(--text-primary)",
             fontSize: 14,
             lineHeight: 1.7,
           }}

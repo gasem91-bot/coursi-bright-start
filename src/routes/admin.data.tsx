@@ -175,7 +175,7 @@ function AdminDataPage() {
   return (
     <div className="ai-dashboard" dir="rtl">
       <PortalHeader />
-      <main className="ai-page-main ai-page-wide" data-page="admin-data">
+      <main className="ai-page-main ai-page-wide ai-admin" data-page="admin-data">
         <div className="ai-page-head">
           <h1>مركز البيانات</h1>
           <nav className="ai-page-links" aria-label="صفحات المشرف">

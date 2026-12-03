@@ -14,7 +14,8 @@ export default function FloatingNav() {
   const router = useRouter();
   const pathname = router.state.location.pathname;
 
-  if (pathname === "/login") return null;
+  // Sign-in pages have no account yet, so the signed-in tab bar would only lead back to the login page.
+  if (["/login", "/register", "/goodbye", "/reset-password"].includes(pathname)) return null;
 
   return (
     <nav className="floating-nav" aria-label="التنقل السفلي">

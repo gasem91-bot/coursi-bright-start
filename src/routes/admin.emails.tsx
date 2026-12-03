@@ -163,7 +163,7 @@ function AdminEmailsPage() {
   return (
     <div className="ai-dashboard" dir="rtl">
       <PortalHeader />
-      <main className="ai-page-main ai-page-wide" data-page="admin-emails">
+      <main className="ai-page-main ai-page-wide ai-admin" data-page="admin-emails">
         <div className="ai-page-head">
           <h1>إرسال رسائل البريد التجريبية</h1>
           <nav className="ai-page-links" aria-label="صفحات المشرف">

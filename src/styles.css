@@ -1366,3 +1366,22 @@ body.native-android-layout {
   .ai-page-main .ai-toolbar > * { flex: 1 1 100%; }
   .ai-price { font-size: 34px; }
 }
+/* Admin pages: standard buttons and helper text follow the glass look (purple primary). */
+.ai-admin button, .ai-admin a.inline-flex { min-height: 44px; height: auto; padding: 8px 16px; border-radius: 12px; font-weight: 700; color: var(--dashboard-text); white-space: normal; transition: none; }
+.ai-admin button:not(.bg-primary):not(.border-input) { color: var(--dashboard-lilac); }
+.theme-light .ai-admin button:not(.bg-primary):not(.border-input) { color: var(--dashboard-violet); }
+.ai-admin .bg-primary { background: linear-gradient(115deg, var(--dashboard-violet), var(--dashboard-orchid)); color: var(--dashboard-button-text); }
+.ai-admin .bg-primary:hover { filter: brightness(1.08); }
+.ai-admin button.border-input { background: var(--dashboard-track); border-color: var(--dashboard-glass-border); }
+.ai-admin button.hover\:bg-accent:hover { background: var(--dashboard-soft); }
+.ai-admin .text-muted-foreground { color: var(--dashboard-muted); }
+.ai-admin .text-destructive { color: #f87171; }
+.ai-admin .ai-page-links a { min-height: 40px; }
+/* Password reset: same background and glass card as the signed-in pages. */
+.ai-auth-shell { display: flex; align-items: center; justify-content: center; padding: 24px; }
+.ai-auth-card {
+  --text-primary: var(--dashboard-text); --text-secondary: var(--dashboard-muted); --border: var(--dashboard-glass-border);
+  width: 100%; max-width: 440px; padding: 32px 24px; text-align: right; color: var(--dashboard-text);
+}
+/* Phone chapter drawer: solid background so the lesson never shows through the list. */
+.ai-course-shell .coursi-sidebar-drawer, .ai-course-shell .coursi-sidebar-drawer > div:first-child { background: var(--dashboard-bg) !important; }
