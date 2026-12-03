@@ -32,18 +32,10 @@ export const Route = createFileRoute("/admin/emails")({
   component: AdminEmailsPage,
 });
 
-const font = "Cairo, 'Noto Sans Arabic', sans-serif";
-
 const LEVEL_LABELS = { beginner: "مبتدئ", intermediate: "متوسط", advanced: "متقدم" };
 
 type ItemStatus = { state: "sending" } | { state: "ok"; to: string } | { state: "error"; error: string };
 type Access = "loading" | "signed_out" | "forbidden" | "admin" | "error";
-
-const box = {
-  border: "1px solid var(--border-color, rgba(128,128,128,0.25))",
-  borderRadius: 14,
-  background: "var(--bg-secondary, rgba(128,128,128,0.06))",
-} as const;
 
 function AdminEmailsPage() {
   const checkAdmin = useServerFn(getEmailAdminStatus);
@@ -169,30 +161,24 @@ function AdminEmailsPage() {
   const current = selected(active);
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg-primary)", fontFamily: font }} dir="rtl">
+    <div className="ai-dashboard" dir="rtl">
       <PortalHeader />
-      <main style={{ maxWidth: 1100, margin: "0 auto", padding: "24px 16px 64px" }}>
-        <h1 style={{ fontSize: 26, fontWeight: 900, color: "var(--text-primary)", marginBottom: 6 }}>
-          إرسال رسائل البريد التجريبية
-        </h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: 14, marginBottom: 22 }}>
+      <main className="ai-page-main ai-page-wide" data-page="admin-emails">
+        <div className="ai-page-head">
+          <h1>إرسال رسائل البريد التجريبية</h1>
+          <nav className="ai-page-links" aria-label="صفحات المشرف">
+            <Link to="/admin/data">مركز البيانات</Link>
+            <Link to="/admin/referrals">الدعوات</Link>
+          </nav>
+        </div>
+        <p className="ai-page-lead">
           صفحة داخلية للمشرفين — تُرسل كل رسالة إلى بريدك أنت فقط مع البادئة [تجربة].
         </p>
 
-        {access === "loading" && <p style={{ color: "var(--text-secondary)" }}>جاري التحقق من الحساب…</p>}
+        {access === "loading" && <p className="ai-muted">جاري التحقق من الحساب…</p>}
 
         {(access === "signed_out" || access === "forbidden" || access === "error") && (
-          <div
-            style={{
-              border: "1px solid rgba(255,107,107,0.3)",
-              background: "rgba(255,107,107,0.08)",
-              borderRadius: 14,
-              padding: 20,
-              color: "var(--text-primary)",
-              display: "grid",
-              gap: 12,
-            }}
-          >
+          <div className="ai-notice ai-notice-danger" style={{ display: "grid", gap: 12 }}>
             <div>
               {access === "signed_out" && "يجب تسجيل الدخول بحساب مشرف لعرض هذه الصفحة."}
               {access === "forbidden" && "هذه الصفحة مخصّصة للمشرفين فقط. سجّل الدخول بحساب مشرف."}
@@ -208,7 +194,7 @@ function AdminEmailsPage() {
 
         {access === "admin" && (
           <>
-            <div style={{ marginBottom: 18 }}>
+            <div>
               <Button size="lg" disabled={busy || !groups.length} onClick={() => void handleSend()}>
                 {busy ? "جاري الإرسال…" : "أرسل كل الرسائل التجريبية لبريدي"}
               </Button>
@@ -217,7 +203,7 @@ function AdminEmailsPage() {
               )}
             </div>
 
-            <div style={{ display: "grid", gap: 10, marginBottom: 28 }}>
+            <div style={{ display: "grid", gap: 14 }}>
               {groups.map((e) => {
                 const item = selected(e.templateKey);
                 if (!item) return null;
@@ -225,7 +211,7 @@ function AdminEmailsPage() {
                 const choice = variants[e.templateKey];
                 const levels = [...new Set(previews?.filter((p) => p.templateKey === e.templateKey).flatMap((p) => p.level ? [p.level] : []) ?? [])];
                 return (
-                  <div key={e.templateKey} style={{ ...box, padding: 14 }}>
+                  <div key={e.templateKey} className="dashboard-glass" style={{ padding: 18, borderRadius: 20 }}>
                     <div
                       style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}
                     >
@@ -235,11 +221,11 @@ function AdminEmailsPage() {
                       </Button>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 mt-3">
-                      {levels.length > 0 && <label className="flex items-center gap-2 text-foreground">
+                      {levels.length > 0 && <label className="flex items-center gap-2" style={{ color: "var(--text-primary)" }}>
                         المستوى
                         <select aria-label={`المستوى — ${e.label}`} value={choice?.level ?? "beginner"}
                           onChange={(event) => choose(e.templateKey, "level", event.target.value)}
-                          className="min-h-12 rounded-md border border-input bg-background text-foreground px-3">
+                          className="ai-input" style={{ width: "auto" }}>
                           {levels.map((level) => <option key={level} value={level}>{LEVEL_LABELS[level]}</option>)}
                         </select>
                       </label>}
@@ -264,7 +250,7 @@ function AdminEmailsPage() {
               })}
             </div>
 
-            <div style={{ ...box, padding: 14 }}>
+            <div className="dashboard-glass" style={{ padding: 18, borderRadius: 20 }}>
               <Button variant="ghost" onClick={() => void togglePreview()}>
                 {showPreview ? "إخفاء معاينة القوالب" : "عرض معاينة القوالب"}
               </Button>

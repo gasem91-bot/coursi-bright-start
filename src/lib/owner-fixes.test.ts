@@ -60,3 +60,34 @@ describe("lesson text", () => {
     }
   });
 });
+
+import { chapterListLabel, chaptersDoneAhead, completedChapterIds, levelProgress } from "./chapter-progress";
+
+describe("one completed-chapters source for every page", () => {
+  // The owner's account: chapters 01, 02 and 12 are saved as completed.
+  const saved = completedChapterIds([
+    { chapter_id: "ai-intermediate-01", completed: true },
+    { chapter_id: "ai-intermediate-02", completed: true },
+    { chapter_id: "ai-intermediate-12", completed: true },
+    { chapter_id: "ai-intermediate-05", completed: false },
+    { chapter_id: "ai-beginner-01", completed: true },
+  ]);
+  const p = levelProgress("intermediate", saved);
+  test("counts 3 of 12 for the level and ignores other levels and unfinished rows", () => {
+    assert.equal(p.completed, 3);
+    assert.equal(p.total, 12);
+    assert.equal(p.percent, 25);
+  });
+  test("the next chapter is 03, the first one not completed", () => assert.equal(p.nextIndex, 2));
+  test("chapter 12 is named as completed ahead of the next chapter", () => {
+    assert.deepEqual(chaptersDoneAhead(p), [11]);
+    assert.equal(chapterListLabel(chaptersDoneAhead(p)), "الفصل 12");
+  });
+  test("chapters done in order have nothing to explain", () =>
+    assert.deepEqual(chaptersDoneAhead(levelProgress("beginner", ids("beginner", [0, 1, 2]))), []));
+  test("a finished level has no next chapter", () => {
+    const all = levelProgress("beginner", ids("beginner", [...Array(12).keys()]));
+    assert.equal(all.allDone, true);
+    assert.equal(all.nextIndex, -1);
+  });
+});

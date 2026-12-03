@@ -8,7 +8,8 @@ import { buildUnits, unitOf, unitQuiz, type CourseUnit } from "@/lib/course-unit
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ThemeToggle } from "@/lib/theme";
 import { PortalNav, HeaderAvatar } from "@/components/portal-nav";
-import { nextUnfinishedChapter } from "@/lib/course-resume";
+import { chapterListLabel, chaptersDoneAhead, levelProgress } from "@/lib/chapter-progress";
+import { fetchChapterProgress } from "@/lib/chapter-progress-query";
 import LevelExam from "@/components/level-exam";
 import { RatingPopup } from "@/components/level-final-stage";
 import { toast } from "sonner";
@@ -102,11 +103,8 @@ function CourseAIPage() {
   const contentScrollRef = useRef<HTMLDivElement | null>(null);
 
   const fetchProgress = async (uid: string) => {
-    const { data } = await supabase
-      .from("course_progress")
-      .select("chapter_id, completed")
-      .eq("user_id", uid);
-    const done = new Set((data ?? []).filter((r) => r.completed).map((r) => r.chapter_id));
+    // Same saved-progress source as the dashboard, profile and achievements.
+    const { completedIds: done } = await fetchChapterProgress(uid);
     setCompletedIds(done);
     return done;
   };
@@ -144,7 +142,7 @@ function CourseAIPage() {
       if (!mounted) return;
       // Open on the next unfinished chapter instead of chapter 1.
       const startLevel = (profile?.level as Level) ?? "beginner";
-      const resumeAt = nextUnfinishedChapter(startLevel, COURSE[startLevel].chapters.length, done);
+      const resumeAt = levelProgress(startLevel, done).nextIndex;
       if (resumeAt > 0) setActiveChapter(resumeAt);
       setLoading(false);
 
@@ -156,11 +154,10 @@ function CourseAIPage() {
 
   const course = COURSE[level];
   const total = course.chapters.length;
-  const completedCount = useMemo(
-    () => course.chapters.reduce((acc, _t, i) => acc + (completedIds.has(chapterId(level, i)) ? 1 : 0), 0),
-    [completedIds, course.chapters, level],
-  );
-  const pct = total ? Math.round((completedCount / total) * 100) : 0;
+  const chapterProgress = useMemo(() => levelProgress(level, completedIds), [completedIds, level]);
+  const completedCount = chapterProgress.completed;
+  const pct = chapterProgress.percent;
+  const doneAhead = chaptersDoneAhead(chapterProgress);
 
   const units = useMemo(() => buildUnits(total), [total]);
   const currentUnit = useMemo(() => unitOf(units, activeChapter), [units, activeChapter]);
@@ -483,6 +480,9 @@ function CourseAIPage() {
             <div style={{ color: CYAN, fontSize: 10, fontWeight: 700 }}>
               {toAr(completedCount)} / {toAr(total)} مكتمل · {toAr(pct)}%
             </div>
+            {doneAhead.length > 0 && (
+              <div style={{ color: "var(--text-secondary)", fontSize: 10, marginTop: 4 }}>يشمل {chapterListLabel(doneAhead).replace(/\d/g, (d) => toAr(Number(d)))}</div>
+            )}
           </div>
 
           {units.map((u) => {
@@ -506,6 +506,9 @@ function CourseAIPage() {
                 >
                   <span>{u.title}</span>
                   <span aria-hidden>{uDone ? "✓" : uUnlocked ? "" : "🔒"}</span>
+                  <span style={{ marginInlineStart: "auto", fontWeight: 600, letterSpacing: 0 }}>
+                    {toAr(u.chapters.filter((i) => completedIds.has(chapterId(level, i))).length)} / {toAr(u.chapters.length)}
+                  </span>
                 </div>
                 {u.chapters.map((i) => {
             const ch = course.chapters[i]!;

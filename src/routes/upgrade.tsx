@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createAiUpgradeCheckout, getUpgradeStatus, type UpgradeStatus } from "@/lib/upgrade.functions";
 import { useIsNative } from "@/lib/native";
 import { IapBuyButton } from "@/components/iap-buy-button";
+import PortalHeader from "@/components/portal-nav";
 
 export const Route = createFileRoute("/upgrade")({
   component: UpgradePage,
@@ -20,8 +21,6 @@ export const Route = createFileRoute("/upgrade")({
     ],
   }),
 });
-
-const font = "Cairo, 'Noto Sans Arabic', sans-serif";
 
 function UpgradePage() {
   const navigate = useNavigate();
@@ -76,48 +75,33 @@ function UpgradePage() {
   };
 
   const shell = (children: React.ReactNode) => (
-    <div
-      className="page-content"
-      style={{ minHeight: "100vh", background: "var(--bg-primary)", fontFamily: font, direction: "rtl", padding: "24px 16px", paddingBottom: 100 }}
-    >
-      <div style={{ maxWidth: 620, margin: "0 auto" }}>{children}</div>
+    <div className="ai-dashboard" dir="rtl">
+      <PortalHeader />
+      <main className="ai-page-main ai-page-narrow" data-page="upgrade">{children}</main>
     </div>
   );
 
   if (loading) {
-    return shell(<p style={{ color: "var(--text-secondary)", textAlign: "center", marginTop: 60 }}>جاري التحميل...</p>);
+    return shell(<p className="ai-muted" style={{ textAlign: "center", marginTop: 40 }}>جاري التحميل...</p>);
   }
 
   return shell(
     <>
-      <h1 style={{ color: "var(--text-primary)", fontWeight: 800, fontSize: 28, marginBottom: 18 }}>
-        أضف مساعد الذكاء الاصطناعي
-      </h1>
+      <h1>أضف مساعد الذكاء الاصطناعي</h1>
 
-      <div
-        style={{
-          background: "linear-gradient(160deg, rgba(64,200,200,0.08), rgba(123,53,192,0.05))",
-          border: "1px solid rgba(64,200,200,0.25)",
-          borderRadius: 16,
-          padding: 24,
-        }}
-      >
-        <span style={{ display: "inline-block", background: "rgba(64,200,200,0.15)", color: "var(--accent-cyan-text)", padding: "4px 12px", borderRadius: 30, fontSize: 11, fontWeight: 700 }}>
-          إضافة لمرة واحدة
-        </span>
-        <div style={{ color: "var(--text-primary)", fontSize: 38, fontWeight: 800, marginTop: 14 }}>
-          $14
+      <section className="dashboard-glass offer-card-accent">
+        <span className="dashboard-pill">إضافة لمرة واحدة</span>
+        <div className="ai-price" style={{ marginTop: 12 }}>
+          <bdi>$14</bdi>
         </div>
-        <p style={{ color: "var(--text-secondary)", fontSize: 14, lineHeight: 2, marginTop: 12 }}>
-          ✓ مساعد ذكي بالعربية على تيليجرام على مدار الساعة
-          <br />
-          ✓ يشرح دروس مستواك ويجيب عن أسئلتك
-          <br />
-          ✓ دفعة واحدة، بدون اشتراك شهري
-        </p>
+        <ul className="ai-check-list" style={{ marginTop: 10 }}>
+          <li>مساعد ذكي بالعربية على تيليجرام على مدار الساعة</li>
+          <li>يشرح دروس مستواك ويجيب عن أسئلتك</li>
+          <li>دفعة واحدة، بدون اشتراك شهري</li>
+        </ul>
 
         {status?.tier === "course_ai" ? (
-          <p style={{ color: "var(--accent-cyan-text)", fontWeight: 700, marginTop: 18 }}>
+          <p style={{ color: "var(--dashboard-cyan)", fontWeight: 700, marginTop: 18 }}>
             المساعد مفعّل في حسابك بالفعل ✓
           </p>
         ) : status?.eligible ? (
@@ -129,33 +113,16 @@ function UpgradePage() {
               style={{ marginTop: 20 }}
             />
           ) : (
-          <button
-            onClick={onUpgrade}
-            disabled={busy}
-            style={{
-              marginTop: 20,
-              width: "100%",
-              background: "linear-gradient(135deg, #7B35C0, #40C8C8)",
-              color: "white",
-              border: "none",
-              padding: "14px 22px",
-              borderRadius: 50,
-              fontFamily: font,
-              fontWeight: 700,
-              fontSize: 16,
-              cursor: busy ? "default" : "pointer",
-              opacity: busy ? 0.6 : 1,
-            }}
-          >
-            {busy ? "جاري التحويل..." : "أضف المساعد الآن — $14"}
-          </button>
+            <button onClick={onUpgrade} disabled={busy} className="ai-primary-btn ai-btn-block" style={{ marginTop: 20 }}>
+              {busy ? "جاري التحويل..." : <>أضف المساعد الآن — <bdi>$14</bdi></>}
+            </button>
           )
         ) : (
-          <p style={{ color: "var(--text-secondary)", marginTop: 18, fontSize: 14, lineHeight: 1.9 }}>
+          <p className="ai-muted" style={{ marginTop: 18 }}>
             هذه الترقية متاحة لمن اشترى الكورس فقط. إذا كنت تعتقد أن هناك خطأ، تواصل مع الدعم
           </p>
         )}
-      </div>
+      </section>
     </>,
   );
 }

@@ -21,8 +21,6 @@ export const Route = createFileRoute("/admin/data")({
   component: AdminDataPage,
 });
 
-const font = "Cairo, 'Noto Sans Arabic', sans-serif";
-const box = { border: "1px solid var(--border-color, rgba(128,128,128,0.25))", borderRadius: 14, background: "var(--bg-secondary, rgba(128,128,128,0.06))" } as const;
 const LEVEL_AR: Record<string, string> = { beginner: "مبتدئ", intermediate: "متوسط", advanced: "متقدم" };
 const tierAr = (t: string) => (t === "course_ai" ? "كورس + مساعد AI" : "كورس فقط");
 const yes = (b: boolean) => (b ? "نعم" : "لا");
@@ -175,25 +173,25 @@ function AdminDataPage() {
   );
 
   return (
-    <div dir="rtl" style={{ minHeight: "100vh", fontFamily: font, background: "var(--bg-primary)", color: "var(--text-primary)" }}>
+    <div className="ai-dashboard" dir="rtl">
       <PortalHeader />
-      <main style={{ maxWidth: 1200, margin: "0 auto", padding: "24px 16px 64px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-          <h1 style={{ fontSize: 24, fontWeight: 800 }}>مركز البيانات</h1>
-          <div style={{ display: "flex", gap: 16 }}>
-            <Link to="/admin/referrals" style={{ color: "var(--accent-cyan-text)", fontSize: 14 }}>الدعوات</Link>
-            <Link to="/admin/emails" style={{ color: "var(--accent-cyan-text)", fontSize: 14 }}>رسائل البريد التجريبية ←</Link>
-          </div>
+      <main className="ai-page-main ai-page-wide" data-page="admin-data">
+        <div className="ai-page-head">
+          <h1>مركز البيانات</h1>
+          <nav className="ai-page-links" aria-label="صفحات المشرف">
+            <Link to="/admin/referrals">الدعوات</Link>
+            <Link to="/admin/emails">رسائل البريد التجريبية</Link>
+          </nav>
         </div>
 
-        {state === "loading" && <p style={{ color: "var(--text-secondary)" }}>جاري التحميل...</p>}
-        {state === "signed_out" && <div style={{ ...box, padding: 20 }}>يجب تسجيل الدخول أولاً. <Link to="/login" style={{ color: "var(--accent-cyan-text)" }}>تسجيل الدخول</Link></div>}
-        {state === "forbidden" && <div style={{ ...box, padding: 20 }}>هذه الصفحة مخصّصة للمشرفين فقط.</div>}
-        {state === "error" && <div style={{ ...box, padding: 20 }}>تعذّر تحميل البيانات. {error}</div>}
+        {state === "loading" && <p className="ai-muted">جاري التحميل...</p>}
+        {state === "signed_out" && <div className="dashboard-glass">يجب تسجيل الدخول أولاً. <Link to="/login" style={{ color: "var(--dashboard-cyan)", fontWeight: 700 }}>تسجيل الدخول</Link></div>}
+        {state === "forbidden" && <div className="dashboard-glass">هذه الصفحة مخصّصة للمشرفين فقط.</div>}
+        {state === "error" && <div className="dashboard-glass">تعذّر تحميل البيانات. {error}</div>}
 
         {state === "ready" && data && (
           <>
-            <div role="tablist" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+            <div role="tablist" className="ai-tabs">
               {TABS.map((t) => (
                 <Button key={t.key} role="tab" aria-selected={tab === t.key} variant={tab === t.key ? "default" : "outline"} onClick={() => setTab(t.key)}>
                   {t.label} ({(data[t.key] as unknown[]).length})
@@ -202,9 +200,9 @@ function AdminDataPage() {
             </div>
 
             {tab === "ratings" && (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, marginBottom: 16 }}>
+              <div className="ai-stat-grid">
                 {averages.map((a) => (
-                  <div key={a.lv} style={{ ...box, padding: 14 }}>
+                  <div key={a.lv} className="dashboard-glass">
                     <div style={{ color: "var(--text-secondary)", fontSize: 13 }}>{LEVEL_AR[a.lv]}</div>
                     <div style={{ fontSize: 22, fontWeight: 800 }}>{a.count ? a.avg.toFixed(2) : "—"} ★</div>
                     <div style={{ color: "var(--text-muted)", fontSize: 12 }}>{a.count} تقييم</div>
@@ -213,7 +211,7 @@ function AdminDataPage() {
               </div>
             )}
 
-            <div style={{ ...box, padding: 14, marginBottom: 12, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end" }}>
+            <div className="dashboard-glass ai-toolbar">
               <label className="admin-data-filter" style={{ flex: "1 1 220px" }}>
                 <span>بحث</span>
                 <input value={f.q} onChange={set("q")} placeholder="اسم، بريد، كود..." />
@@ -229,7 +227,7 @@ function AdminDataPage() {
               <Button onClick={() => downloadCsv(tab, def.cols, rows)}>تنزيل CSV ({rows.length})</Button>
             </div>
 
-            <div style={{ ...box, overflowX: "auto" }}>
+            <div className="dashboard-glass ai-table-card">
               <table className="admin-data-table">
                 <thead><tr>{def.cols.map((c) => <th key={c.label}>{c.label}</th>)}</tr></thead>
                 <tbody>

@@ -8,7 +8,9 @@ import { useProfile } from "@/contexts/ProfileContext";
 import PortalHeader from "@/components/portal-nav";
 import CertificateCard from "@/components/certificate-card";
 import { BadgeMedallion } from "@/components/badge-medallion";
-import { completedCount, isLevelComplete, totalChapters, type Level as CertLevel } from "@/lib/certificate";
+import { isLevelComplete, type Level as CertLevel } from "@/lib/certificate";
+import { levelProgress } from "@/lib/chapter-progress";
+import { fetchChapterProgress } from "@/lib/chapter-progress-query";
 import { getMyCertificates, type EarnedCertificate } from "@/lib/exam.functions";
 import { buildBadges } from "@/lib/achievement-badges";
 import { JOURNEY_LABEL, journeyStatus } from "@/lib/level-journey";
@@ -34,7 +36,6 @@ type Level = "beginner" | "intermediate" | "advanced";
 function AchievementsPage() {
   const navigate = useNavigate();
   const { profile, streakDays, loading: profileLoading } = useProfile();
-  const [completedChapters, setCompletedChapters] = useState(0);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [completedAt, setCompletedAt] = useState<Record<string, Date>>({});
   const [userId, setUserId] = useState("");
@@ -54,14 +55,10 @@ function AchievementsPage() {
       }
       setUserId(session.user.id);
       setUserEmail(session.user.email ?? "");
-      const { data: progress } = await supabase
-        .from("course_progress")
-        .select("chapter_id, completed, updated_at")
-        .eq("user_id", session.user.id)
-        .eq("completed", true);
-      const rows = progress ?? [];
-      setCompletedChapters(rows.length);
-      setCompletedIds(new Set(rows.map((r) => r.chapter_id)));
+      // Same saved-progress source as the dashboard and the course sidebar.
+      const saved = await fetchChapterProgress(session.user.id);
+      const rows = saved.rows.filter((r) => r.completed);
+      setCompletedIds(saved.completedIds);
       const dates: Record<string, Date> = {};
       for (const lvl of ["beginner", "intermediate", "advanced"] as CertLevel[]) {
         const latest = rows
@@ -203,8 +200,8 @@ function AchievementsPage() {
             certIdOverride={certByLevel.get(l)?.certificateId}
             examScore={certByLevel.get(l)?.score}
             examTotal={certByLevel.get(l)?.total}
-            completed={completedCount(l, completedIds)}
-            total={totalChapters(l)}
+            completed={levelProgress(l, completedIds).completed}
+            total={levelProgress(l, completedIds).total}
             lockedHint={
               isLevelComplete(l, completedIds)
                 ? "أكملت جميع الفصول — اجتز الاختبار النهائي لفتح الشهادة"

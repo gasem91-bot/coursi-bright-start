@@ -29,8 +29,6 @@ export const Route = createFileRoute("/support")({
   }),
 });
 
-const font = "Cairo, 'Noto Sans Arabic', sans-serif";
-
 interface Ticket {
   id: string;
   category: string;
@@ -108,153 +106,71 @@ function SupportPage() {
 
   const name = profile?.display_name?.trim() || (profile?.email || email || "").split("@")[0] || "مستخدم كورسي";
 
-  const inputStyle: React.CSSProperties = {
-    width: "100%",
-    background: "var(--bg-secondary, #0D0D14)",
-    border: "1px solid var(--border, #24243A)",
-    borderRadius: 14,
-    color: "var(--text-primary, #fff)",
-    padding: "12px 14px",
-    fontSize: 14,
-    fontFamily: font,
-  };
-
   return (
-    <div dir="rtl" style={{ minHeight: "100vh", background: "var(--bg-primary, #060410)", fontFamily: font }}>
+    <div className="ai-dashboard" dir="rtl">
       <PortalHeader />
-      <main style={{ maxWidth: 820, margin: "0 auto", padding: "24px 16px 96px" }}>
-        <h1 style={{ fontSize: 26, fontWeight: 900, color: "var(--text-primary)", marginBottom: 6 }}>
-          🎧 الدعم الفني
-        </h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: 14, marginBottom: 24 }}>
-          أرسل مشكلتك وسيتواصل معك فريق كورسي على بريدك الإلكتروني.
-        </p>
+      <main className="ai-page-main" data-page="support">
+        <h1>الدعم الفني</h1>
+        <p className="ai-page-lead">أرسل مشكلتك وسيتواصل معك فريق كورسي على بريدك الإلكتروني.</p>
 
         {confirmation && (
-          <div
-            style={{
-              background: "rgba(61,214,160,0.08)",
-              border: "1px solid rgba(61,214,160,0.35)",
-              borderRadius: 16,
-              padding: "16px 18px",
-              marginBottom: 20,
-              color: "#3DD6A0",
-              fontSize: 14,
-              lineHeight: 1.9,
-            }}
-          >
-            ✅ تم استلام تذكرتك بنجاح — رقم التذكرة <b>{confirmation}</b>
+          <div className="ai-notice ai-notice-success" role="status">
+            ✅ تم استلام تذكرتك بنجاح — رقم التذكرة <b dir="ltr">{confirmation}</b>
             <br />
-            أرسلنا لك رسالة تأكيد إلى {profile?.email || email}. سنعود إليك قريباً.
+            أرسلنا لك رسالة تأكيد إلى <bdi>{profile?.email || email}</bdi>. سنعود إليك قريباً.
           </div>
         )}
 
-        <form
-          onSubmit={handleSubmit}
-          style={{
-            background: "var(--bg-card, #0B0A16)",
-            border: "1px solid var(--border, #24243A)",
-            borderRadius: 20,
-            padding: 20,
-            marginBottom: 32,
-          }}
-        >
-          <div style={{ display: "grid", gap: 14 }}>
-            <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-              الحساب: <b style={{ color: "var(--text-primary)" }}>{name}</b> · {profile?.email || email}
-            </div>
-            <label style={{ display: "grid", gap: 6, fontSize: 13, color: "var(--text-secondary)" }}>
-              التصنيف
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as TicketCategory)}
-                style={inputStyle}
-              >
-                {TICKET_CATEGORIES.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label style={{ display: "grid", gap: 6, fontSize: 13, color: "var(--text-secondary)" }}>
-              تفاصيل المشكلة
-              <textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                rows={6}
-                placeholder="اشرح المشكلة بالتفصيل..."
-                style={{ ...inputStyle, resize: "vertical", lineHeight: 1.9 }}
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={sending}
-              style={{
-                background: "linear-gradient(135deg,#7B35FF,#00D4C8)",
-                border: "none",
-                borderRadius: 50,
-                color: "#fff",
-                fontWeight: 900,
-                fontSize: 15,
-                padding: "14px 32px",
-                cursor: sending ? "wait" : "pointer",
-                opacity: sending ? 0.7 : 1,
-                fontFamily: font,
-                justifySelf: "start",
-              }}
-            >
-              {sending ? "جارٍ الإرسال..." : "إرسال التذكرة"}
-            </button>
+        <form onSubmit={handleSubmit} className="dashboard-glass ai-form">
+          <div className="ai-muted" style={{ fontSize: 13 }}>
+            الحساب: <b style={{ color: "var(--text-primary)" }}>{name}</b> · <bdi>{profile?.email || email}</bdi>
           </div>
+          <label className="ai-field">
+            التصنيف
+            <select className="ai-input" value={category} onChange={(e) => setCategory(e.target.value as TicketCategory)}>
+              {TICKET_CATEGORIES.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="ai-field">
+            تفاصيل المشكلة
+            <textarea
+              className="ai-input"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={6}
+              placeholder="اشرح المشكلة بالتفصيل..."
+            />
+          </label>
+          <button type="submit" disabled={sending} className="ai-primary-btn" style={{ justifySelf: "start" }}>
+            {sending ? "جارٍ الإرسال..." : "إرسال التذكرة"}
+          </button>
         </form>
 
-        <h2 style={{ fontSize: 18, fontWeight: 800, color: "var(--text-primary)", marginBottom: 12 }}>
-          تذاكري السابقة
-        </h2>
+        <h2 style={{ margin: "8px 0 0" }}>تذاكري السابقة</h2>
         {loading ? (
-          <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>جارٍ التحميل...</p>
+          <p className="ai-muted">جارٍ التحميل...</p>
         ) : tickets.length === 0 ? (
-          <p style={{ color: "var(--text-secondary)", fontSize: 14 }}>لا توجد تذاكر بعد.</p>
+          <p className="ai-muted">لا توجد تذاكر بعد.</p>
         ) : (
-          <div style={{ display: "grid", gap: 12 }}>
-            {tickets.map((t) => (
-              <div
-                key={t.id}
-                style={{
-                  background: "var(--bg-card, #0B0A16)",
-                  border: "1px solid var(--border, #24243A)",
-                  borderRadius: 16,
-                  padding: 16,
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-                  <span style={{ fontWeight: 800, color: "#00D4C8", fontSize: 13, letterSpacing: 1 }}>
-                    {ticketRef(t.id)}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 700,
-                      color: TICKET_STATUS_COLOR[t.status] ?? "#888",
-                      border: `1px solid ${TICKET_STATUS_COLOR[t.status] ?? "#888"}55`,
-                      borderRadius: 20,
-                      padding: "3px 12px",
-                    }}
-                  >
-                    {TICKET_STATUS_LABEL[t.status] ?? t.status}
-                  </span>
-                </div>
-                <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 8 }}>
-                  {CATEGORY_LABEL[t.category] ?? t.category} ·{" "}
-                  {new Date(t.created_at).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" })}
-                </div>
-                <div style={{ fontSize: 14, color: "var(--text-primary)", lineHeight: 1.9, whiteSpace: "pre-wrap" }}>
-                  {t.message}
-                </div>
+          tickets.map((t) => (
+            <article key={t.id} className="dashboard-glass" style={{ padding: 18, borderRadius: 20 }}>
+              <div className="ai-ticket-head">
+                <span className="ai-ticket-ref" dir="ltr">{ticketRef(t.id)}</span>
+                <span className="ai-ticket-status" style={{ color: TICKET_STATUS_COLOR[t.status] ?? "#888" }}>
+                  {TICKET_STATUS_LABEL[t.status] ?? t.status}
+                </span>
               </div>
-            ))}
-          </div>
+              <div className="ai-muted" style={{ fontSize: 12, marginBottom: 8 }}>
+                {CATEGORY_LABEL[t.category] ?? t.category} ·{" "}
+                {new Date(t.created_at).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" })}
+              </div>
+              <div className="ai-ticket-text">{t.message}</div>
+            </article>
+          ))
         )}
       </main>
     </div>

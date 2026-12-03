@@ -1,3 +1,5 @@
+import { levelProgress } from "@/lib/chapter-progress";
+import { fetchChapterProgress } from "@/lib/chapter-progress-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
@@ -38,7 +40,6 @@ interface Profile {
   created_at: string;
 }
 interface Subscription { tier: Tier; status: string }
-interface Progress { chapter_id: string; completed: boolean }
 
 const font = "Cairo, 'Noto Sans Arabic', sans-serif";
 
@@ -106,7 +107,7 @@ function ProfilePage() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
-  const [progress, setProgress] = useState<Progress[]>([]);
+  const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [certs, setCerts] = useState<EarnedCertificate[]>([]);
   const [userEmail, setUserEmail] = useState("");
   const loadCerts = useServerFn(getMyCertificates);
@@ -120,12 +121,12 @@ function ProfilePage() {
       }
       setUserEmail(session.user.email ?? "");
       const userId = session.user.id;
-      const [{ data: s }, { data: pr }] = await Promise.all([
+      const [{ data: s }, saved] = await Promise.all([
         supabase.from("subscriptions").select("*").eq("user_id", userId).eq("status", "active").maybeSingle(),
-        supabase.from("course_progress").select("*").eq("user_id", userId),
+        fetchChapterProgress(userId),
       ]);
       setSubscription(s as Subscription | null);
-      setProgress((pr as Progress[]) || []);
+      setCompletedIds(saved.completedIds);
       try {
         setCerts(await loadCerts());
       } catch {
@@ -136,13 +137,12 @@ function ProfilePage() {
     run();
   }, [navigate]);
 
-  const completedChapters = progress.filter((p) => p.completed).length;
-  const skills = useMemo(
-    () => computeSkillScores(new Set(progress.filter((p) => p.completed).map((p) => p.chapter_id))),
-    [progress],
-  );
+  // Same saved-progress source and current-level count as the dashboard.
+  const chapterProgress = levelProgress(profile?.level ?? "beginner", completedIds);
+  const completedChapters = chapterProgress.completed;
+  const skills = useMemo(() => computeSkillScores(completedIds), [completedIds]);
   const skillsStarted = hasSkillActivity(skills);
-  const xp = (profile as { xp_points?: number } | null)?.xp_points ?? completedChapters * 10;
+  const xp = (profile as { xp_points?: number } | null)?.xp_points ?? 0;
   const certificates = certs.map((c) => ({
     name: `شهادة ${LEVEL_LABEL[c.level]}`,
     date: new Date(c.issuedAt).toLocaleDateString("ar-EG-u-nu-latn", { year: "numeric", month: "long", day: "numeric" }),
@@ -156,13 +156,13 @@ function ProfilePage() {
   const enrolledLevels = useMemo(() => {
     const levels = new Set<Level>();
     if (profile?.level) levels.add(profile.level);
-    progress.forEach((item) => {
-      if (item.chapter_id.startsWith("ai-beginner-")) levels.add("beginner");
-      if (item.chapter_id.startsWith("ai-intermediate-")) levels.add("intermediate");
-      if (item.chapter_id.startsWith("ai-advanced-")) levels.add("advanced");
+    completedIds.forEach((id) => {
+      if (id.startsWith("ai-beginner-")) levels.add("beginner");
+      if (id.startsWith("ai-intermediate-")) levels.add("intermediate");
+      if (id.startsWith("ai-advanced-")) levels.add("advanced");
     });
     return (["beginner", "intermediate", "advanced"] as Level[]).filter((level) => levels.has(level));
-  }, [profile?.level, progress]);
+  }, [profile?.level, completedIds]);
   const tierBadge = subscription?.tier === "course_ai"
     ? { label: "باقة الكورس + مساعد AI", bg: "linear-gradient(135deg, var(--accent-purple-soft), var(--accent-cyan-soft))", border: "var(--accent-purple-border)", color: "var(--accent-cyan-text)" }
     : { label: "باقة الكورس", bg: "var(--bg-card)", border: "var(--border)", color: "var(--text-secondary)" };
@@ -182,7 +182,7 @@ function ProfilePage() {
   const stats = [
     { icon: "🔥", value: String(streakDays), label: "أيام / سلسلة التعلّم" },
     { icon: "⭐", value: String(xp), label: "نقطة / مجموع XP" },
-    { icon: "📚", value: String(completedChapters), label: "فصل / مكتمل" },
+    { icon: "📚", value: `${completedChapters} من ${chapterProgress.total}`, label: "فصل مكتمل / في مستواك" },
     { icon: "🏅", value: String(certificates.length), label: "شهادة / مكتسبة" },
   ];
 

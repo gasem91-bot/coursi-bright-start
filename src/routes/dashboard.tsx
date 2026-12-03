@@ -14,8 +14,9 @@ import { DashboardSkeleton } from "@/components/dashboard-skeleton";
 import { dashboardCountry } from "@/lib/dashboard-account";
 import { prioritizeDashboardAlerts } from "@/lib/dashboard-alerts";
 import { getMyCertificates, type EarnedCertificate } from "@/lib/exam.functions";
-import { LEVEL_LABEL, completedCount, isLevelComplete, totalChapters } from "@/lib/certificate";
-import { nextUnfinishedChapter } from "@/lib/course-resume";
+import { LEVEL_LABEL } from "@/lib/certificate";
+import { chapterListLabel, chaptersDoneAhead, levelProgress } from "@/lib/chapter-progress";
+import { fetchChapterProgress } from "@/lib/chapter-progress-query";
 import { JOURNEY_LABEL, journeyStatus } from "@/lib/level-journey";
 import { pickStudentOffer } from "@/lib/student-offer";
 import { getUpgradeStatus, type UpgradeStatus } from "@/lib/upgrade.functions";
@@ -39,7 +40,6 @@ type Level = "beginner" | "intermediate" | "advanced";
 type Tier = "course" | "course_ai";
 
 interface Subscription { tier: Tier; status: string }
-interface Progress { chapter_id: string; completed: boolean }
 
 const LEVELS: Level[] = ["beginner", "intermediate", "advanced"];
 const LEVEL_NAME: Record<Level, string> = { beginner: "المبتدئ", intermediate: "المتوسط", advanced: "المتقدم" };
@@ -56,7 +56,7 @@ function DashboardPage() {
   const { profile, streakDays, loading: profileLoading } = useProfile();
   const [loading, setLoading] = useState(true);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
-  const [progress, setProgress] = useState<Progress[]>([]);
+  const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [certs, setCerts] = useState<EarnedCertificate[]>([]);
   const [userEmail, setUserEmail] = useState("");
   const [notFound, setNotFound] = useState(false);
@@ -74,12 +74,12 @@ function DashboardPage() {
       }
       setUserEmail(session.user.email ?? "");
       const userId = session.user.id;
-      const [{ data: s }, { data: pr }] = await Promise.all([
+      const [{ data: s }, saved] = await Promise.all([
         supabase.from("subscriptions").select("*").eq("user_id", userId).eq("status", "active").maybeSingle(),
-        supabase.from("course_progress").select("*").eq("user_id", userId),
+        fetchChapterProgress(userId),
       ]);
       setSubscription(s as Subscription | null);
-      setProgress((pr as Progress[]) || []);
+      setCompletedIds(saved.completedIds);
       try {
         setCerts(await loadCerts());
       } catch {
@@ -113,11 +113,10 @@ function DashboardPage() {
 
   const level = profile.level;
   const course = COURSE_CONTENT[level];
-  const levelTotal = totalChapters(level);
-  const completedIds = new Set(progress.filter((p) => p.completed).map((p) => p.chapter_id));
-  const completedChapters = Math.min(levelTotal, completedCount(level, completedIds));
-  const percentage = levelTotal > 0 ? Math.min(100, Math.round((completedChapters / levelTotal) * 100)) : 0;
-  const nextIndex = nextUnfinishedChapter(level, levelTotal, completedIds);
+  // Same saved-progress source as the course sidebar, profile and achievements.
+  const chapterProgress = levelProgress(level, completedIds);
+  const { total: levelTotal, completed: completedChapters, percent: percentage, nextIndex } = chapterProgress;
+  const doneAhead = chaptersDoneAhead(chapterProgress);
   const nextTitle = nextIndex >= 0 ? course.chapters[nextIndex]?.title : undefined;
 
   const hasTutor = subscription?.tier === "course_ai";
@@ -138,7 +137,7 @@ function DashboardPage() {
     })),
     [
       ...(!savedName ? [{ title: "أضف اسمك للشهادة", text: "اكتب اسمك كما تحب أن يظهر على شهادتك", icon: UserRound, action: () => openAccount("name") }] : []),
-      ...(isLevelComplete(level, completedIds) && !earned.has(level)
+      ...(chapterProgress.allDone && !earned.has(level)
         ? [{ title: "أكملت جميع الفصول", text: "اجتز الاختبار النهائي لتحصل على شهادتك", icon: Award, action: () => navigate({ to: "/course/ai" }) }] : []),
       ...(nextIndex >= 0 && completedChapters > 0
         ? [{ title: `الفصل ${nextIndex + 1} بانتظارك`, text: nextTitle ?? course.name, icon: BookOpen, action: () => navigate({ to: "/course/ai" }) }] : []),
@@ -186,6 +185,7 @@ function DashboardPage() {
           <div>
             <h2>تقدّمك في الكورس</h2>
             <p>{completedChapters === 0 ? "ابدأ كورسك الآن وتتبّع تقدّمك هنا" : `${completedChapters} من ${levelTotal} فصل مكتمل`}</p>
+            {doneAhead.length > 0 && <p className="dashboard-progress-note">يشمل {chapterListLabel(doneAhead)}</p>}
           </div>
         </section>
 
