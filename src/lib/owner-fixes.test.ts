@@ -91,3 +91,13 @@ describe("one completed-chapters source for every page", () => {
     assert.equal(all.nextIndex, -1);
   });
 });
+
+describe("sign-up and welcome chapter counts", () => {
+  test("every level is described with 12 chapters, never 8 or 10", () => {
+    for (const file of ["src/routes/subscribe.tsx", "src/lib/welcome-email.server.ts"]) {
+      const text = readFileSync(file, "utf8");
+      assert.equal(/(٨|١٠|8|10)\s*فصول/.test(text), false, file);
+      assert.equal((text.match(/١٢ فصلاً/g) ?? []).length, 3, file);
+    }
+  });
+});

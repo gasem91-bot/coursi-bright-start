@@ -15,9 +15,9 @@ export const Route = createFileRoute("/subscribe")({
 const font = "Cairo, 'Noto Sans Arabic', sans-serif";
 const LEVELS: IapLevel[] = ["beginner", "intermediate", "advanced"];
 const LEVEL_DESC: Record<IapLevel, string> = {
-  beginner: "٨ فصول · من الصفر للاستخدام اليومي",
-  intermediate: "١٠ فصول · من الاستخدام للاحتراف",
-  advanced: "١٢ فصل · بناء منتجات وأعمال كاملة",
+  beginner: "١٢ فصلاً · من الصفر للاستخدام اليومي",
+  intermediate: "١٢ فصلاً · من الاستخدام للاحتراف",
+  advanced: "١٢ فصلاً · بناء منتجات وأعمال كاملة",
 };
 
 function SubscribePage() {

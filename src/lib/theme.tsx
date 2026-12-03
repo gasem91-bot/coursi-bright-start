@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 
 type Theme = "dark" | "light";
 
@@ -7,6 +7,10 @@ interface ThemeContextValue {
   toggleTheme: () => void;
   setTheme: (t: Theme) => void;
 }
+
+// Runs in <head> before the first paint so a saved light theme never flashes dark.
+export const THEME_INIT_SCRIPT =
+  '(function(){var r=document.documentElement,t="dark";try{var s=localStorage.getItem("cours_theme");if(s==="light"||s==="dark")t=s}catch(e){}r.classList.remove("theme-light","theme-dark");r.classList.add("theme-"+t);r.style.colorScheme=t})();';
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: "dark",
@@ -17,8 +21,11 @@ const ThemeContext = createContext<ThemeContextValue>({
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("dark");
 
-  // Hydrate from localStorage on mount
-  useEffect(() => {
+  const [ready, setReady] = useState(false);
+
+  // Read the saved theme before the browser paints (the head script has
+  // already put the matching class on <html>).
+  useLayoutEffect(() => {
     try {
       const stored = localStorage.getItem("cours_theme") as Theme | null;
       if (stored === "light" || stored === "dark") {
@@ -27,10 +34,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       /* noop */
     }
+    setReady(true);
   }, []);
 
-  // Reflect onto <html>
+  // Reflect onto <html> once the saved theme is known
   useEffect(() => {
+    if (!ready) return;
     const root = document.documentElement;
     root.classList.remove("theme-light", "theme-dark");
     root.classList.add(`theme-${theme}`);
@@ -40,7 +49,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       /* noop */
     }
-  }, [theme]);
+  }, [theme, ready]);
 
   const toggleTheme = () => setThemeState((t) => (t === "dark" ? "light" : "dark"));
 

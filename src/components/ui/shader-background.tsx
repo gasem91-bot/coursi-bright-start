@@ -10,7 +10,8 @@ const vsSource = `
 const makeFsSource = (
   lineColor: [number, number, number, number],
   bg1: [number, number, number, number],
-  bg2: [number, number, number, number]
+  bg2: [number, number, number, number],
+  light = false
 ) => `
   precision highp float;
   uniform vec2 iResolution;
@@ -81,9 +82,14 @@ const makeFsSource = (
     }
 
     fragColor = mix(bgColor1, bgColor2, uv.x);
-    fragColor *= verticalFade;
+    ${
+      light
+        ? `fragColor.rgb = mix(fragColor.rgb, lineColor.rgb, clamp(lines.a * 0.35, 0.0, 0.55) * verticalFade);
+    fragColor.a = 1.0;`
+        : `fragColor *= verticalFade;
     fragColor.a = 1.0;
-    fragColor += lines;
+    fragColor += lines;`
+    }
 
     gl_FragColor = fragColor;
   }
@@ -95,11 +101,12 @@ const fsSourceDark = makeFsSource(
   [0.3, 0.1, 0.5, 1.0]
 );
 
-// Light mode: brand teal lines on a soft lavender wash
+// Light mode: soft purple lines blended into a lavender wash (never darkened)
 const fsSourceLight = makeFsSource(
-  [0.25, 0.78, 0.78, 1.0],
+  [0.48, 0.21, 0.75, 1.0],
   [0.93, 0.93, 0.96, 1.0],
-  [0.88, 0.83, 0.93, 1.0]
+  [0.88, 0.83, 0.93, 1.0],
+  true
 );
 
 const loadShader = (gl: WebGLRenderingContext, type: number, source: string) => {

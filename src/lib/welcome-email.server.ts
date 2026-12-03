@@ -12,9 +12,9 @@ export const LEVEL_NAMES: Record<string, string> = {
 };
 
 export const LEVEL_META: Record<string, string> = {
-  beginner: "٨ فصول · ٤ أسابيع",
-  intermediate: "١٠ فصول · ٦ أسابيع",
-  advanced: "١٢ فصل · ٨ أسابيع",
+  beginner: "١٢ فصلاً · ٤ أسابيع",
+  intermediate: "١٢ فصلاً · ٦ أسابيع",
+  advanced: "١٢ فصلاً · ٨ أسابيع",
 };
 
 export const LEVEL_ARABIC: Record<string, string> = {
