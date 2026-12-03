@@ -16,6 +16,7 @@ import { ReferralOfferCard } from "@/components/referral-offer-card";
 import { getMyReferralWallet, getOfferCreditLinks, createWalletCreditLink } from "@/lib/referral.functions";
 import { earliestWalletCode } from "@/lib/wallet-credit";
 import type { WalletCode } from "@/lib/referral-wallet";
+import { TUTOR_PRICE, TUTOR_OFFER_LINE } from "@/lib/student-offer";
 
 export const Route = createFileRoute("/offers")({
   component: OffersPage,
@@ -30,8 +31,6 @@ export const Route = createFileRoute("/offers")({
 });
 
 type Level = "beginner" | "intermediate" | "advanced";
-// Existing tutor checkout price verified in Stripe: USD 14, one-time. No price changes.
-const TUTOR_PRICE = "$14";
 const NEXT_LEVEL: Record<Level, "intermediate" | "advanced" | null> = {
   beginner: "intermediate", intermediate: "advanced", advanced: null,
 };
@@ -151,15 +150,13 @@ function OffersPage() {
 
   const nextLevel = NEXT_LEVEL[level];
   return (
-    <>
+    <div className="ai-dashboard" dir="rtl">
     <PortalHeader />
-    <main data-page="offers" className="page-content min-h-screen bg-[var(--bg-primary)] px-4 pt-6 pb-28" dir="rtl">
+    <main data-page="offers" className="ai-page-main">
       {/* Mobile-only spacing fix: the unlayered `* { margin: 0 }` global reset cancels
           Tailwind's zero-specificity space-y utilities, so card padding and the gap
           between the two stacked cards are set here, scoped to this page. */}
       <style>{`
-        main[data-page="offers"] [data-offer="bundle"] { padding: 24px; }
-        main[data-page="offers"] [data-offer="trading"] { padding: 24px; }
         @media (max-width: 768px) {
           main[data-page="offers"] [data-offer="bundle"] { padding: 16px; }
           main[data-page="offers"] [data-offer="trading"] { padding: 16px; }
@@ -168,16 +165,20 @@ function OffersPage() {
           main[data-page="offers"] [data-offer="ai-tutor"] + [data-offer="next-level"] { margin-top: 0; }
         }
       `}</style>
-      <div className="mx-auto max-w-[720px]">
-        <h1 className="mb-6 text-[28px] font-extrabold text-[var(--text-primary)]">العروض</h1>
-        {loading ? <p className="py-12 text-center text-[var(--text-secondary)]">جاري التحميل...</p> : (
-          <div className="flex flex-col gap-5">
-            <h2 className="text-xl font-bold text-[var(--text-primary)]">كورس الذكاء الاصطناعي</h2>
+        <h1>العروض</h1>
+        {loading ? (
+          <div className="dashboard-skeleton offers-stack" role="status" aria-label="جاري التحميل" aria-busy="true">
+            <section className="dashboard-glass dashboard-skeleton-welcome"><span className="dashboard-skeleton-line" /><span className="dashboard-skeleton-line" /></section>
+            <section className="dashboard-glass dashboard-skeleton-card"><span className="dashboard-skeleton-line" /><span className="dashboard-skeleton-line" /></section>
+          </div>
+        ) : (
+          <div className="offers-stack">
+            <h2 className="offers-section-title">كورس الذكاء الاصطناعي</h2>
             {status && (
-              <article data-offer="ai-tutor" className="rounded-lg border border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)] p-6">
-                <Sparkles className="mb-4 size-7 text-[var(--accent-cyan-text)]" aria-hidden="true" />
+              <article data-offer="ai-tutor" className="dashboard-glass offer-card-accent">
+                <Sparkles className="mb-4 size-7 text-[var(--accent-purple-text)]" aria-hidden="true" />
                 <h2 className="text-xl font-bold text-[var(--text-primary)]">احصل على المعلم الذكي مقابل <bdi>{TUTOR_PRICE}</bdi> فقط</h2>
-                <p className="mt-3 text-sm leading-7 text-[var(--text-secondary)]">إجابات فورية بالعربية · يتذكر مستواك · متاح ٢٤/٧</p>
+                <p className="mt-3 text-sm leading-7 text-[var(--text-secondary)]">{TUTOR_OFFER_LINE}</p>
                 {status.tier === "course_ai" ? (
                   <p className="mt-5 inline-flex items-center gap-2 rounded border border-[var(--accent-green-border)] bg-[var(--accent-green-soft)] px-3 py-2 text-sm font-bold text-[var(--accent-green-text)]">
                     <BadgeCheck className="size-4" aria-hidden="true" /> مسجّل فيه ✓
@@ -203,7 +204,7 @@ function OffersPage() {
                 </>)}
               </article>
             )}
-            <article data-offer="next-level" aria-disabled="true" className="relative isolate min-h-64 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)]">
+            <article data-offer="next-level" aria-disabled="true" className="dashboard-glass offer-card-locked relative isolate min-h-64 overflow-hidden">
               <div aria-hidden="true" className="pointer-events-none select-none px-6 py-8 text-center opacity-50 blur-[5px]">
                 <BadgeMedallion level={nextLevel ?? "advanced"} size={100} className="mx-auto" />
                 <div className="mt-4 text-xl font-bold text-[var(--text-primary)]">{nextLevel ? `كورس المستوى ${LEVEL_NAMES[nextLevel]}` : "المستوى التالي"}</div>
@@ -215,10 +216,10 @@ function OffersPage() {
               </div>
             </article>
             {!native && (<>
-            <h2 className="pt-4 text-xl font-bold text-[var(--text-primary)]">كورس التداول</h2>
-            <p className="-mt-3 text-sm leading-7 text-[var(--text-secondary)]">تصلك بيانات الدخول لبوابة التداول على بريدك بعد الدفع</p>
+            <h2 className="offers-section-title">كورس التداول</h2>
+            <p className="offers-section-note text-sm leading-7 text-[var(--text-secondary)]">تصلك بيانات الدخول لبوابة التداول على بريدك بعد الدفع</p>
             {TRADING_OFFERS.map((offer) => (
-              <article key={offer.level} data-offer="trading" className="rounded-lg border border-[var(--accent-purple-border)] bg-[var(--bg-secondary)] px-4 py-4 sm:px-6 sm:py-6">
+              <article key={offer.level} data-offer="trading" className="dashboard-glass">
                 <div className="flex flex-wrap items-center gap-3">
                   <TrendingUp className="size-6 text-[var(--accent-purple-text)]" aria-hidden="true" />
                   <h3 className="text-lg font-bold text-[var(--text-primary)]">{offer.name}</h3>
@@ -249,9 +250,9 @@ function OffersPage() {
             ))}
             </>)}
             {!native && (<>
-             <h2 className="pt-4 text-xl font-bold text-[var(--text-primary)]">باقات الذكاء الاصطناعي + التداول</h2>
+             <h2 className="offers-section-title">باقات الذكاء الاصطناعي + التداول</h2>
             {BUNDLE_OFFERS.map((bundle) => (
-              <article key={bundle.level} data-offer="bundle" className="rounded-lg border border-[var(--accent-purple-border)] bg-[var(--bg-secondary)] px-4 py-4 sm:px-6 sm:py-6">
+              <article key={bundle.level} data-offer="bundle" className="dashboard-glass">
                 <div className="flex flex-wrap items-center gap-3">
                   <BadgeMedallion level={bundle.level} size={56} />
                   <h3 className="text-lg font-bold text-[var(--text-primary)]">باقة المستوى {bundle.label}</h3>
@@ -292,7 +293,7 @@ function OffersPage() {
             </>)}
             {/* Future drop offers can be added here. */}
             <ReferralOfferCard />
-            <article data-offer="bundle" aria-disabled="true" className="rounded-lg border border-[var(--accent-purple-border)] bg-[var(--bg-secondary)] p-6">
+            <article data-offer="bundle" aria-disabled="true" className="dashboard-glass">
               <div className="flex flex-wrap items-center gap-3">
                 <Sparkles className="size-6 text-[var(--accent-purple-text)]" aria-hidden="true" />
                 <h2 className="text-lg font-bold text-[var(--text-primary)]">كورس اللياقة البدنية</h2>
@@ -301,8 +302,7 @@ function OffersPage() {
             </article>
           </div>
         )}
-      </div>
     </main>
-    </>
+    </div>
   );
 }

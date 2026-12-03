@@ -1273,3 +1273,24 @@ body.native-android-layout {
 .avatar-picker p { font-size: 13px; color: var(--text-secondary); line-height: 1.8; }
 .avatar-picker > button { min-height: 44px; border-radius: 12px; font-family: inherit; }
 .avatar-picker > button[class*="absolute"] { min-height: 0; }
+
+/* Offers page: same glass cards and centred column as profile / achievements. */
+.offers-stack { display: flex; flex-direction: column; gap: 18px; }
+.offers-stack > .dashboard-glass { margin: 0; }
+.ai-page-main .offers-section-title { font-size: 20px; margin: 10px 0 0; }
+.ai-page-main .offers-section-note { margin-top: -12px; }
+.ai-page-main .offers-stack h2, .ai-page-main .offers-stack h3 { margin-bottom: 0; }
+.offer-card-accent { background: linear-gradient(150deg, rgba(123,53,192,.22), rgba(64,200,200,.08)), var(--dashboard-glass-fill); }
+.ai-page-main .offer-card-locked { padding: 0; }
+@media (max-width: 768px) { .offers-stack { gap: 20px; } }
+
+/* Dashboard offer card: real offer title, line and price. */
+.dashboard-offer h2 { font-size: 20px; font-weight: 800; line-height: 1.6; }
+.dashboard-offer-price { font-size: 26px; font-weight: 900; color: var(--dashboard-gold-text); line-height: 1.4; }
+.dashboard-offer-price small { font-size: 12px; font-weight: 600; color: var(--dashboard-muted); }
+
+/* Course header: labelled menu on wide screens, icons when space runs out. */
+.ai-course-shell .course-header .portal-nav { flex-wrap: nowrap; }
+.ai-course-shell .course-header .portal-nav-link { padding: 6px 9px; white-space: nowrap; }
+@media (max-width: 1320px) { .ai-course-shell .course-header .course-header-title { display: none !important; } }
+@media (max-width: 1020px) { .ai-course-shell .course-header .portal-nav-label { display: none; } }

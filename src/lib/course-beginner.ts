@@ -281,7 +281,7 @@ ${tools([
   { name: "ChatGPT", desc: "من OpenAI — الأكثر شهرة، يكتب ويجيب على كل ما تسأله.", url: "chatgpt.com" },
   { name: "Claude", desc: "من Anthropic — أسلوب كتابة راقٍ وتحليل مستندات طويلة.", url: "claude.ai" },
   { name: "Gemini", desc: "من Google — مدمج مع خدمات جوجل، يبحث في الإنترنت مباشرة.", url: "gemini.google.com" },
-  { name: "Copilot", desc: "من Microsoft — مدمج مع Word وExcel وأوفيس.", url: "copilot.microsoft.com" },
+  { name: "Copilot", desc: "من Microsoft — مدمج مع Word، Excel وأوفيس.", url: "copilot.microsoft.com" },
 ])}
 
 <h3>الفئة الثانية — أدوات إنشاء الصور</h3>
@@ -341,7 +341,7 @@ ${exercise("من الفئات الست، اختر فئتين تعتقد أنهم
         feedback: "أحسنت! Midjourney المرجع الفني الأول في توليد الصور.",
       },
       {
-        question: "ما الفرق الرئيسي بين ChatGPT وPerplexity؟",
+        question: "ما الفرق الرئيسي بين ChatGPT وبين Perplexity؟",
         options: [
           "لا فرق بينهما",
           "Perplexity محرك بحث يعتمد على الإنترنت المباشر، ChatGPT يعمل من معرفته المدمجة",
@@ -697,7 +697,7 @@ ${exercise("افتح ChatGPT أو Ideogram واكتب طلب صورة بسيطا
         question: "أي أداة مدمجة مع برامج Adobe التصميمية؟",
         options: ["Midjourney", "DALL-E 3", "Adobe Firefly", "Canva AI"],
         correct: 2,
-        feedback: "صحيح! Firefly يندمج مباشرة مع Photoshop وIllustrator.",
+        feedback: "صحيح! Firefly يندمج مباشرة مع Photoshop، Illustrator.",
       },
       {
         question: "ما أفضل أداة للمبتدئ يريد تصميم منشور وسائل تواصل بسرعة؟",
@@ -1027,7 +1027,7 @@ ${exercise("اكتب قائمة بخمس مهام متكررة في عملك أ�
         question: "ما أكبر فائدة لـAI في العمل اليومي؟",
         options: ["يحل محل الموظف", "يُوفّر الساعات على المهام المتكررة", "يدفع الرواتب", "يصمم المكتب"],
         correct: 1,
-        feedback: "بالضبط! الوقت أهم مورد، وAI يعيد إليك ساعات أسبوعياً.",
+        feedback: "بالضبط! الوقت أهم مورد، AI يعيد إليك ساعات أسبوعياً.",
       },
       {
         question: "ما الإستراتيجية الأذكى لاستخدام AI في عملك؟",
@@ -1060,7 +1060,7 @@ ${learn([
 ])}
 
 <h3>Lovable — بناء مواقع وتطبيقات بالنص</h3>
-<p>الموقع: lovable.dev — تكتب وصفاً بالعربية أو الإنجليزية، وLovable يبني الموقع كاملاً.</p>
+<p>الموقع: lovable.dev — تكتب وصفاً بالعربية أو الإنجليزية، Lovable يبني الموقع كاملاً.</p>
 
 <h3>خطوات بناء أول موقع</h3>
 <ol class="bullet-list">
@@ -1109,7 +1109,7 @@ ${exercise("سجّل على lovable.dev وابنِ صفحة هبوط بسيطة 
           "تتصل بمبرمج",
         ],
         correct: 1,
-        feedback: "ممتاز! تصف ما تريد بلغة طبيعية، وLovable ينفذ.",
+        feedback: "ممتاز! تصف ما تريد بلغة طبيعية، Lovable ينفذ.",
       },
       {
         question: "هل يحتاج Lovable معرفة بالبرمجة؟",

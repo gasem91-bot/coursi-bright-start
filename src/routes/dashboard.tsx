@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Award, Bell, BookOpen, Bot, Check, Flame, GraduationCap, LockKeyhole, Star, UserRound } from "lucide-react";
+import { ArrowLeft, Award, Bell, BookOpen, Bot, Check, ChevronsUp, Flame, GraduationCap, LockKeyhole, Star, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { COURSE_CONTENT } from "@/lib/course-content";
 import { useProfile } from "@/contexts/ProfileContext";
@@ -14,7 +14,12 @@ import { DashboardSkeleton } from "@/components/dashboard-skeleton";
 import { dashboardCountry } from "@/lib/dashboard-account";
 import { prioritizeDashboardAlerts } from "@/lib/dashboard-alerts";
 import { getMyCertificates, type EarnedCertificate } from "@/lib/exam.functions";
-import { LEVEL_LABEL, chapterId, completedCount, isLevelComplete, totalChapters } from "@/lib/certificate";
+import { LEVEL_LABEL, completedCount, isLevelComplete, totalChapters } from "@/lib/certificate";
+import { nextUnfinishedChapter } from "@/lib/course-resume";
+import { JOURNEY_LABEL, journeyStatus } from "@/lib/level-journey";
+import { pickStudentOffer } from "@/lib/student-offer";
+import { getUpgradeStatus, type UpgradeStatus } from "@/lib/upgrade.functions";
+import { useIsNative } from "@/lib/native";
 
 export const Route = createFileRoute("/dashboard")({
   component: DashboardPage,
@@ -56,6 +61,9 @@ function DashboardPage() {
   const [userEmail, setUserEmail] = useState("");
   const [notFound, setNotFound] = useState(false);
   const loadCerts = useServerFn(getMyCertificates);
+  const loadUpgradeStatus = useServerFn(getUpgradeStatus);
+  const [upgradeStatus, setUpgradeStatus] = useState<UpgradeStatus | null>(null);
+  const native = useIsNative();
 
   useEffect(() => {
     const run = async () => {
@@ -77,10 +85,15 @@ function DashboardPage() {
       } catch {
         /* certificates are optional here */
       }
+      try {
+        setUpgradeStatus(await loadUpgradeStatus());
+      } catch {
+        /* without the status the offer card stays hidden */
+      }
       setLoading(false);
     };
     run();
-  }, [navigate, loadCerts]);
+  }, [navigate, loadCerts, loadUpgradeStatus]);
 
   useEffect(() => {
     if (!profileLoading && !profile && !loading) setNotFound(true);
@@ -104,7 +117,7 @@ function DashboardPage() {
   const completedIds = new Set(progress.filter((p) => p.completed).map((p) => p.chapter_id));
   const completedChapters = Math.min(levelTotal, completedCount(level, completedIds));
   const percentage = levelTotal > 0 ? Math.min(100, Math.round((completedChapters / levelTotal) * 100)) : 0;
-  const nextIndex = course.chapters.findIndex((_, i) => !completedIds.has(chapterId(level, i)));
+  const nextIndex = nextUnfinishedChapter(level, levelTotal, completedIds);
   const nextTitle = nextIndex >= 0 ? course.chapters[nextIndex]?.title : undefined;
 
   const hasTutor = subscription?.tier === "course_ai";
@@ -115,8 +128,7 @@ function DashboardPage() {
   const country = dashboardCountry(profile);
   const memberSince = memberSinceLabel(profile.created_at);
   const earned = new Set(certs.map((c) => c.level));
-  const currentIdx = LEVELS.indexOf(level);
-  const levelDone = (l: Level) => earned.has(l) || LEVELS.indexOf(l) < currentIdx;
+  const offer = pickStudentOffer(upgradeStatus, native);
   const openAccount = (section: string) => window.dispatchEvent(new CustomEvent("cours:open-account", { detail: { section } }));
 
   // Alerts come only from things that really happened on this account.
@@ -235,14 +247,15 @@ function DashboardPage() {
           <h2 id="journey-title">رحلتك لا تنتهي هنا</h2>
           <div className="dashboard-levels">
             {LEVELS.map((l) => {
-              const done = levelDone(l);
+              const status = journeyStatus(l, level, earned);
+              const done = status === "done";
               const current = l === level;
               return (
-                <div key={l} data-level={l} className={`dashboard-level ${current ? "dashboard-level-current" : ""} ${done ? "dashboard-level-done" : ""} ${!done && !current ? "dashboard-level-locked" : ""}`}>
-                  <span className="dashboard-level-icon">{done ? <Check size={22} /> : current ? <BookOpen size={22} /> : <LockKeyhole size={20} />}</span>
+                <div key={l} data-level={l} data-status={status} className={`dashboard-level ${current ? "dashboard-level-current" : ""} ${done ? "dashboard-level-done" : ""} ${!done && !current ? "dashboard-level-locked" : ""}`}>
+                  <span className="dashboard-level-icon">{done ? <Check size={22} /> : current ? <BookOpen size={22} /> : status === "skipped" ? <ChevronsUp size={22} /> : <LockKeyhole size={20} />}</span>
                   <div>
                     <h3>{LEVEL_NAME[l]}</h3>
-                    <p>{done ? "أتممته ✓" : current ? "مستواك الحالي" : "المستوى التالي"}</p>
+                    <p>{JOURNEY_LABEL[status]}</p>
                   </div>
                 </div>
               );
@@ -265,7 +278,7 @@ function DashboardPage() {
         </section>
 
         {alerts.length > 0 && (
-          <section className="dashboard-glass dashboard-alerts" aria-labelledby="alerts-title">
+          <section className={`dashboard-glass dashboard-alerts ${offer ? "" : "dashboard-full"}`} aria-labelledby="alerts-title">
             <h2 id="alerts-title"><Bell size={20} />التنبيهات</h2>
             <div className="dashboard-alert-list">
               {alerts.map((alert) => (
@@ -279,10 +292,15 @@ function DashboardPage() {
           </section>
         )}
 
-        <section className={`dashboard-glass dashboard-offer ${alerts.length === 0 ? "dashboard-full" : ""}`} onClick={() => navigate({ to: "/offers" })} aria-labelledby="offer-title">
-          <h2 id="offer-title">🎁 عرض خاص لك</h2>
-          <button type="button" className="dashboard-action">عرض الآن ←</button>
-        </section>
+        {offer && (
+          <section data-offer-id={offer.id} className={`dashboard-glass dashboard-offer ${alerts.length === 0 ? "dashboard-full" : ""}`} onClick={() => navigate({ to: "/offers" })} aria-labelledby="offer-title">
+            <p className="dashboard-eyebrow">🎁 عرض خاص لك</p>
+            <h2 id="offer-title">{offer.title}</h2>
+            <p className="dashboard-subtitle">{offer.line}</p>
+            <p className="dashboard-offer-price"><small>{offer.priceLabel}</small>{" "}<bdi>{offer.price}</bdi></p>
+            <button type="button" className="dashboard-action">عرض الآن ←</button>
+          </section>
+        )}
       </main>
     </div>
   );

@@ -11,3 +11,12 @@
 - [x] Tests, build, QA at 1440/390 dark+light
 
 Not checked yet (needs the owner or a device): admin «المشرف» link signed in as the admin; deleting an account that has an uploaded photo; the rebuilt iOS/Android app.
+
+## Owner fix list (3 Dec) — publish after verification
+- [x] /offers in the new centred glass layout
+- [x] Dashboard offer card filled with the real applicable offer (hidden when none)
+- [x] «تابع من حيث توقفت» opens the next unfinished chapter
+- [x] Lesson lists: «،» between tool names (23 places)
+- [x] Journey / achievements say «بدأت من مستوى أعلى» for a level never studied
+- [x] Skill map counts labelled as lessons; «كتابة الأوامر»
+- [x] Course page header shows the labelled menu on desktop

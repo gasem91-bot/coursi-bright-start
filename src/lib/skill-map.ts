@@ -3,7 +3,7 @@
 // reflects lessons finished and quizzes passed in that area. No activity = all zero.
 import { chapterId, type Level } from "./certificate";
 
-export const SKILL_AXES = ["المفاهيم", "الأدوات", "الـ Prompting", "البناء", "الاستراتيجية"] as const;
+export const SKILL_AXES = ["المفاهيم", "الأدوات", "كتابة الأوامر", "البناء", "الاستراتيجية"] as const;
 export type SkillIndex = 0 | 1 | 2 | 3 | 4;
 
 const C = 0, T = 1, P = 2, B = 3, S = 4;
@@ -48,4 +48,10 @@ export function computeSkillScores(completedIds: ReadonlySet<string>): SkillScor
 
 export function hasSkillActivity(scores: readonly SkillScore[]): boolean {
   return scores.some((s) => s.done > 0);
+}
+
+/** Explains that the counts are lessons across all three levels, not one level's 12 chapters. */
+export function skillLessonsNote(scores: readonly SkillScore[]): string {
+  const all = scores.reduce((n, s) => n + s.total, 0);
+  return `تشمل الخريطة ${all} درساً من المستويات الثلاثة (${all / LEVELS.length} درساً في كل مستوى).`;
 }

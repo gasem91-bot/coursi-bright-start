@@ -15,7 +15,7 @@ export const REFERRAL_OFFER_TEXT =
  */
 export function ReferralOfferCard() {
   return (
-    <article data-offer="referral" className="rounded-lg border border-[var(--accent-green-border)] bg-[var(--accent-green-soft)] p-6">
+    <article data-offer="referral" className="dashboard-glass">
       <div className="flex flex-wrap items-center gap-3">
         <Gift className="size-6 text-[var(--accent-green-text)]" aria-hidden="true" />
         <h2 className="text-lg font-bold text-[var(--text-primary)]">{REFERRAL_OFFER_TITLE}</h2>

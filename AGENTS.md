@@ -27,3 +27,8 @@
 - The learning streak is read only as `streakDays` from `ProfileContext` (rules in `learning-streak.ts`); pages never read `streak_days` themselves, so every page shows the same saved value.
 - Dashboard alerts and account rows are built only from stored records (`dashboard-alerts.ts`, `dashboard-account.ts`); rows with no stored value are hidden rather than filled in.
 - The profile skill map (`skill-map.ts`) and achievement badges (`achievement-badges.ts`) are computed only from stored progress, exam attempts and signup order; each badge's shown `rule` is the condition the code checks, so no figure or badge is ever hard-coded.
+- Lesson text never puts a lone Arabic «و» next to a Latin tool name (the font draws it like "g"); separate names with «،» — a test in `owner-fixes.test.ts` guards all three levels.
+- `nextUnfinishedChapter` (`course-resume.ts`) decides both the dashboard's next chapter and the chapter the course page opens on, so "continue" always lands on the first unfinished chapter.
+- Level status wording comes only from `level-journey.ts`: "done" needs a saved certificate; a lower level without one is "skipped". No placement result is stored, so no page claims one.
+- The dashboard offer card is chosen by `pickStudentOffer` (`student-offer.ts`) from the same upgrade status and price constants `/offers` uses; it is hidden when nothing applies.
+- `/offers` uses the shared `ai-dashboard` / `ai-page-main` / `dashboard-glass` layout; the global `* { margin: 0 }` reset cancels `mx-auto`, so centre pages with those classes, not utilities.

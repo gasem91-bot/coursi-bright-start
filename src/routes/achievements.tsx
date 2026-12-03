@@ -11,6 +11,7 @@ import { BadgeMedallion } from "@/components/badge-medallion";
 import { completedCount, isLevelComplete, totalChapters, type Level as CertLevel } from "@/lib/certificate";
 import { getMyCertificates, type EarnedCertificate } from "@/lib/exam.functions";
 import { buildBadges } from "@/lib/achievement-badges";
+import { JOURNEY_LABEL, journeyStatus } from "@/lib/level-journey";
 import { getMyBadgeFacts, type StoredBadgeFacts } from "@/lib/achievement-badges.functions";
 
 
@@ -107,6 +108,9 @@ function AchievementsPage() {
     profile?.display_name?.trim() || (profile?.email || userEmail || "").split("@")[0] || "طالب كورسي";
 
 
+  // A level below the student's own, with no certificate, was never studied here.
+  const skipped = (l: CertLevel) => journeyStatus(l, level, new Set(earnedCerts)) === "skipped";
+
   const badges = buildBadges({
     completedIds,
     streakDays: streak,
@@ -172,7 +176,7 @@ function AchievementsPage() {
                 {b.level ? <BadgeMedallion level={b.level} locked size={92} style={{ margin: "0 auto" }} /> : <div style={{ fontSize: 32 }}>{b.icon}</div>}
                 <div style={{ color: "var(--text-primary)", fontSize: 12, fontWeight: 700, marginTop: 6 }}>{b.name}</div>
                 <div style={{ color: "var(--text-secondary)", fontSize: 10.5, lineHeight: 1.5, marginTop: 4 }}>{b.rule}</div>
-                <div style={{ color: "var(--text-muted)", fontSize: 10, marginTop: 2 }}>قيد الإنجاز</div>
+                <div style={{ color: "var(--text-muted)", fontSize: 10, marginTop: 2 }}>{b.level && skipped(b.level) ? JOURNEY_LABEL.skipped : "قيد الإنجاز"}</div>
               </div>
             ),
           )}
@@ -204,8 +208,11 @@ function AchievementsPage() {
             lockedHint={
               isLevelComplete(l, completedIds)
                 ? "أكملت جميع الفصول — اجتز الاختبار النهائي لفتح الشهادة"
-                : undefined
+                : skipped(l)
+                  ? "بدأت من مستوى أعلى، لذلك لم تدرس هذا المستوى ولا شهادة له"
+                  : undefined
             }
+            {...(skipped(l) && !isLevelComplete(l, completedIds) ? { lockedLabel: JOURNEY_LABEL.skipped } : {})}
             completedAt={certByLevel.get(l) ? new Date(certByLevel.get(l)!.issuedAt) : completedAt[l]}
           />
         ))}

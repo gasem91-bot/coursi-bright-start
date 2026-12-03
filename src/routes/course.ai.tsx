@@ -8,6 +8,7 @@ import { buildUnits, unitOf, unitQuiz, type CourseUnit } from "@/lib/course-unit
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ThemeToggle } from "@/lib/theme";
 import { PortalNav, HeaderAvatar } from "@/components/portal-nav";
+import { nextUnfinishedChapter } from "@/lib/course-resume";
 import LevelExam from "@/components/level-exam";
 import { RatingPopup } from "@/components/level-final-stage";
 import { toast } from "sonner";
@@ -105,7 +106,9 @@ function CourseAIPage() {
       .from("course_progress")
       .select("chapter_id, completed")
       .eq("user_id", uid);
-    setCompletedIds(new Set((data ?? []).filter((r) => r.completed).map((r) => r.chapter_id)));
+    const done = new Set((data ?? []).filter((r) => r.completed).map((r) => r.chapter_id));
+    setCompletedIds(done);
+    return done;
   };
 
   useEffect(() => {
@@ -137,7 +140,12 @@ function CourseAIPage() {
         (meta.name as string) ||
         (session.user.email?.split("@")[0] ?? "طالب كورسي");
       setUserName(fullName);
-      await fetchProgress(uid);
+      const done = await fetchProgress(uid);
+      if (!mounted) return;
+      // Open on the next unfinished chapter instead of chapter 1.
+      const startLevel = (profile?.level as Level) ?? "beginner";
+      const resumeAt = nextUnfinishedChapter(startLevel, COURSE[startLevel].chapters.length, done);
+      if (resumeAt > 0) setActiveChapter(resumeAt);
       setLoading(false);
 
     })();
@@ -407,7 +415,7 @@ function CourseAIPage() {
         </div>
 
         {!isMobile && (
-          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          <div className="course-header-title" style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
             <div style={{ color: "var(--text-secondary)", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{course.name}</div>
             {level === "intermediate" && (
               <span style={{ background: `linear-gradient(135deg, rgba(0,212,200,0.18), rgba(123,53,255,0.18))`, border: `1px solid ${CYAN}`, color: CYAN, fontSize: 11, fontWeight: 800, padding: "4px 10px", borderRadius: 999, letterSpacing: 0.4 }}>
@@ -427,7 +435,7 @@ function CourseAIPage() {
           <div style={{ width: isMobile ? 60 : 100, height: 4, background: "color-mix(in srgb, var(--text-primary) 6%, transparent)", borderRadius: 4, overflow: "hidden" }}>
             <div style={{ width: `${pct}%`, height: "100%", background: `linear-gradient(90deg,${PURPLE},${CYAN})`, transition: "width 600ms ease" }} />
           </div>
-          <PortalNav iconsOnly />
+          <PortalNav iconsOnly={isMobile} />
           <ThemeToggle style={{ width: 32, height: 32, fontSize: 14 }} />
         </div>
       </div>
@@ -1083,7 +1091,7 @@ function ContentTab({
     "النموذج اللغوي: المحرك الذكي — يفهم ويولّد ويستنتج. تختار بين GPT أو Claude أو Gemini حسب طبيعة المهمة والتكلفة.",
     "قاعدة المعرفة (RAG): مكتبتك الخاصة المتاحة للنموذج. ملفات، مستندات، تاريخ. يبحث فيها قبل الإجابة لضمان الدقة.",
     "الذاكرة الدائمة: قاعدة بيانات تحفظ المحادثات والإعدادات لكل مستخدم — تمنح المنتج استمرارية حقيقية بين الجلسات.",
-    "أدوات وAPIs: امتدادات تنفّذ إجراءات في العالم — إرسال بريد، حجز موعد، إنشاء صورة، البحث الحي.",
+    "أدوات وواجهات APIs: امتدادات تنفّذ إجراءات في العالم — إرسال بريد، حجز موعد، إنشاء صورة، البحث الحي.",
   ];
   const formatMoney = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
   const recompute = (root: HTMLElement) => {

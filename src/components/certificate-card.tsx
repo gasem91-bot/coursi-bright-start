@@ -75,6 +75,7 @@ export default function CertificateCard({
   completedAt,
   certIdOverride,
   lockedHint,
+  lockedLabel,
 }: {
   level: Level;
   userName: string;
@@ -87,6 +88,7 @@ export default function CertificateCard({
   examScore?: number;
   examTotal?: number;
   lockedHint?: string;
+  lockedLabel?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const accent = LEVEL_ACCENT[level];
@@ -151,7 +153,7 @@ export default function CertificateCard({
             <button onClick={downloadPng} disabled={busy} style={{ background: "transparent", color: accent, fontWeight: 700, fontSize: 13, padding: "10px 18px", borderRadius: 30, border: `1px solid ${accent}`, cursor: busy ? "wait" : "pointer", fontFamily: arabicFont, opacity: busy ? 0.7 : 1 }}>🖼 صورة PNG</button>
           </div>
         ) : (
-          <div style={{ color: "var(--text-muted)", fontSize: 12, border: "1px dashed var(--border)", borderRadius: 30, padding: "8px 16px" }}>قيد الإنجاز</div>
+          <div style={{ color: "var(--text-muted)", fontSize: 12, border: "1px dashed var(--border)", borderRadius: 30, padding: "8px 16px" }}>{lockedLabel ?? "قيد الإنجاز"}</div>
         )}
       </div>
       {!unlocked && (

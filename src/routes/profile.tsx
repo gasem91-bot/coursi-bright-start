@@ -11,7 +11,7 @@ import { FriendsList } from "@/components/friends-list";
 import PortalHeader from "@/components/portal-nav";
 import { UserAvatar } from "@/components/user-avatar";
 import { AvatarPicker } from "@/components/avatar-picker";
-import { SKILL_AXES, computeSkillScores, hasSkillActivity } from "@/lib/skill-map";
+import { SKILL_AXES, computeSkillScores, hasSkillActivity, skillLessonsNote } from "@/lib/skill-map";
 
 export const Route = createFileRoute("/profile")({
   component: ProfilePage,
@@ -235,13 +235,14 @@ function ProfilePage() {
             {skills.map((sk) => (
               <li key={sk.label} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13, color: "var(--text-secondary)" }}>
                 <span>{sk.label}</span>
-                <span dir="ltr" style={{ color: "var(--text-primary)", fontWeight: 700 }}>{sk.pct}% · {sk.done}/{sk.total}</span>
+                <span style={{ color: "var(--text-primary)", fontWeight: 700 }}><bdi>{sk.pct}%</bdi> · الدروس: <bdi>{sk.done}</bdi> من <bdi>{sk.total}</bdi></span>
               </li>
             ))}
           </ul>
+          <p data-testid="skill-map-note" style={{ color: "var(--text-muted)", fontSize: 12, textAlign: "center", marginTop: 12 }}>{skillLessonsNote(skills)}</p>
           {skillsStarted ? (
-            <p style={{ color: "var(--text-muted)", fontSize: 12, textAlign: "center", marginTop: 12 }}>
-              تُحسب كل مهارة من الفصول التي أتممتها واجتزت اختبار وحدتها.
+            <p style={{ color: "var(--text-muted)", fontSize: 12, textAlign: "center", marginTop: 4 }}>
+              تُحسب كل مهارة من الدروس التي أتممتها واجتزت اختبار وحدتها.
             </p>
           ) : (
             <p data-testid="skill-map-empty" style={{ color: "var(--text-secondary)", fontSize: 13, textAlign: "center", marginTop: 12 }}>
