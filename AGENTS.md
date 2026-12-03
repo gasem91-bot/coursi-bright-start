@@ -33,3 +33,4 @@
 - The dashboard offer card is chosen by `pickStudentOffer` (`student-offer.ts`) from the same upgrade status and price constants `/offers` uses; it is hidden when nothing applies.
 - `/offers` uses the shared `ai-dashboard` / `ai-page-main` / `dashboard-glass` layout; the global `* { margin: 0 }` reset cancels `mx-auto`, so centre pages with those classes, not utilities.
 - Completed-chapter counts come only from `chapter-progress.ts` (`levelProgress` over saved `course_progress` rows via `fetchChapterProgress`); dashboard, course sidebar, profile and achievements never count on their own, so they always agree.
+- The saved theme is applied by `THEME_INIT_SCRIPT` (theme.tsx) in the root `<head>` before first paint; `ThemeProvider` only reflects/saves after reading storage, so no page flashes the other theme.
