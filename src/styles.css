@@ -1242,6 +1242,8 @@ body.native-android-layout {
   background: radial-gradient(ellipse at 72% 8%, var(--dashboard-glow), transparent 62%), var(--dashboard-bg) !important;
   min-height: 0;
 }
+/* Phone layout scrolls with the page, so short tabs (a loading exam) must still fill the screen. */
+.ai-course-shell.coursi-shell-mobile { min-height: 100vh; }
 .ai-course-shell .course-header { background: color-mix(in srgb, var(--dashboard-bg) 72%, transparent) !important; backdrop-filter: blur(14px); }
 .ai-course-shell .course-header .header-avatar { margin-inline-start: 4px; }
 .ai-course-shell .course-header-logo img { height: 44px !important; width: auto; }

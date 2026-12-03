@@ -32,3 +32,4 @@
 - Level status wording comes only from `level-journey.ts`: "done" needs a saved certificate; a lower level without one is "skipped". No placement result is stored, so no page claims one.
 - The dashboard offer card is chosen by `pickStudentOffer` (`student-offer.ts`) from the same upgrade status and price constants `/offers` uses; it is hidden when nothing applies.
 - `/offers` uses the shared `ai-dashboard` / `ai-page-main` / `dashboard-glass` layout; the global `* { margin: 0 }` reset cancels `mx-auto`, so centre pages with those classes, not utilities.
+- Completed-chapter counts come only from `chapter-progress.ts` (`levelProgress` over saved `course_progress` rows via `fetchChapterProgress`); dashboard, course sidebar, profile and achievements never count on their own, so they always agree.
