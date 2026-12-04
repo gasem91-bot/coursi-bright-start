@@ -50,7 +50,7 @@ export function buildWelcomeHtml(
   <div class="card-label">✦ كورسك المخصص</div>
   <div class="card-name">${courseName}</div>
   <div class="card-level">${levelArabic}</div>
-  <div class="card-meta">${courseMeta} · اختبار بعد كل وحدة من ثلاثة فصول · شهادة إتمام</div>
+  <div class="card-meta">${courseMeta} · اختبار بعد كل وحدة من ثلاثة فصول</div>
   <div class="tier-box">${tierText}</div>
 </div>
 <div class="cta">
