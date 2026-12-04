@@ -12,8 +12,8 @@ export const LEVEL_NAMES: Record<string, string> = {
 };
 
 export const LEVEL_META: Record<string, string> = {
-  beginner: "١٢ فصلاً · ٤ أسابيع",
-  intermediate: "١٢ فصلاً · ٦ أسابيع",
+  beginner: "١٢ فصلاً · ٨ أسابيع",
+  intermediate: "١٢ فصلاً · ٨ أسابيع",
   advanced: "١٢ فصلاً · ٨ أسابيع",
 };
 
@@ -50,7 +50,7 @@ export function buildWelcomeHtml(
   <div class="card-label">✦ كورسك المخصص</div>
   <div class="card-name">${courseName}</div>
   <div class="card-level">${levelArabic}</div>
-  <div class="card-meta">${courseMeta} · اختبار بعد كل فصل · شهادة إتمام</div>
+  <div class="card-meta">${courseMeta} · اختبار بعد كل وحدة من ثلاثة فصول · شهادة إتمام</div>
   <div class="tier-box">${tierText}</div>
 </div>
 <div class="cta">

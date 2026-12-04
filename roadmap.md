@@ -1,5 +1,9 @@
 # Roadmap
 
+## Student email copy correction (build only; no publishing or email sending)
+- [x] Match welcome/purchase email durations to the portal and correct unit-quiz wording
+- [x] Check other student emails, verify copy-only changes, and run all tests (156 passed)
+
 ## AI portal upgrade (new look, do not publish)
 - [x] Shared header with avatar + labelled menu (admin link for admins)
 - [x] Dashboard glass layout (welcome, ring, KPIs, account, course, tutor, offer, journey, alerts, skeleton)
