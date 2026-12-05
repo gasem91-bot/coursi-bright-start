@@ -1,5 +1,10 @@
 # Roadmap
 
+## Native navigation fixes (build only; no emails)
+- [x] Prefer native emoji fonts in all requested stacks and bottom-menu icons
+- [x] Gate both Trading entries by native platform and minimum app build
+- [x] Run all tests (161 passed), verify both entries with simulated native builds and web, and confirm preview build is clean; physical-device rendering remains unverified
+
 ## Student email copy correction (build only; no publishing or email sending)
 - [x] Match welcome/purchase email durations to the portal and correct unit-quiz wording
 - [x] Check other student emails, verify copy-only changes, and run all tests (156 passed)

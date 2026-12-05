@@ -105,7 +105,7 @@ html.theme-light, .theme-light {
 
 /* Force flag emoji font everywhere — Windows/Chrome have no native flag glyphs */
 :root, html, body, *, *::before, *::after {
-  font-family: 'Twemoji Country Flags', 'Cairo', 'Noto Sans Arabic', 'Noto Color Emoji', sans-serif;
+  font-family: 'Twemoji Country Flags', 'Cairo', 'Noto Sans Arabic', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
 }
 
 ::placeholder { color: var(--text-muted); opacity: 1; }
@@ -131,7 +131,7 @@ html.theme-light, .theme-light {
 .lesson-full-image { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
 
 html, body {
-  font-family: 'Twemoji Country Flags', 'Cairo', 'Noto Sans Arabic', 'Noto Color Emoji', sans-serif;
+  font-family: 'Twemoji Country Flags', 'Cairo', 'Noto Sans Arabic', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
   background: var(--bg-primary);
   color: var(--text-primary);
   direction: rtl;
@@ -307,6 +307,7 @@ body.native-android-layout {
 }
 
 .fn-tab-icon {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
   font-size: 18px;
   line-height: 1;
 }
@@ -445,7 +446,7 @@ body.native-android-layout {
   align-items: center !important;
   gap: 8px !important;
   color: var(--text-primary) !important;
-  font-family: "Twemoji Country Flags", "Cairo", "Noto Sans Arabic", "Noto Color Emoji", sans-serif !important;
+  font-family: "Twemoji Country Flags", "Cairo", "Noto Sans Arabic", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif !important;
   transition: background 0.15s !important;
   cursor: pointer !important;
   direction: rtl;
@@ -536,7 +537,7 @@ body.native-android-layout {
   direction: rtl;
   outline: none;
   margin-bottom: 10px;
-  font-family: "Twemoji Country Flags", "Cairo", "Noto Sans Arabic", "Noto Color Emoji", sans-serif;
+  font-family: "Twemoji Country Flags", "Cairo", "Noto Sans Arabic", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   transition: border-color 0.2s;
 }
 .panel-input:focus { border-color: #7B35C0; }
@@ -558,7 +559,7 @@ body.native-android-layout {
   justify-content: space-between;
   align-items: center;
   cursor: pointer;
-  font-family: "Twemoji Country Flags", "Cairo", "Noto Sans Arabic", "Noto Color Emoji", sans-serif;
+  font-family: "Twemoji Country Flags", "Cairo", "Noto Sans Arabic", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   direction: rtl;
 }
 
@@ -591,7 +592,7 @@ body.native-android-layout {
   cursor: pointer;
   color: var(--text-primary);
   font-size: 14px;
-  font-family: "Twemoji Country Flags", "Cairo", "Noto Sans Arabic", "Noto Color Emoji", sans-serif;
+  font-family: "Twemoji Country Flags", "Cairo", "Noto Sans Arabic", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--border);

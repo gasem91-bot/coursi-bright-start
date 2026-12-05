@@ -1,10 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getTradingSignInLink } from "@/lib/trading-handoff.functions";
 import { TRADING_BRAND_GREEN } from "@/lib/trading-handoff";
 import { useIsNative } from "@/lib/native";
+import { canOpenNativeTrading } from "@/lib/native-trading-availability";
 
 const font = "Cairo, 'Noto Sans Arabic', sans-serif";
+
+function useTradingAvailable() {
+  const native = useIsNative();
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void canOpenNativeTrading(native, async () => {
+      const [{ App }, { Capacitor }] = await Promise.all([
+        import("@capacitor/app"),
+        import("@capacitor/core"),
+      ]);
+      const info = await App.getInfo();
+      return { platform: Capacitor.getPlatform(), build: info.build };
+    }).then((result) => {
+      if (!cancelled) setAvailable(result);
+    });
+    return () => { cancelled = true; };
+  }, [native]);
+  return native && available;
+}
 
 function useTradingHandoff() {
   const fn = useServerFn(getTradingSignInLink);
@@ -28,9 +49,9 @@ function useTradingHandoff() {
 
 /** Dashboard card — native app only. */
 export function TradingCard() {
-  const native = useIsNative();
+  const available = useTradingAvailable();
   const { go, busy, error } = useTradingHandoff();
-  if (!native) return null;
+  if (!available) return null;
   return (
     <section data-trading-entry="card" style={{ border: `1px solid ${TRADING_BRAND_GREEN}`, borderRadius: 16, padding: "20px 24px", marginBottom: 16, background: "var(--card-glass)", fontFamily: font }}>
       <h2 style={{ color: TRADING_BRAND_GREEN, fontWeight: 700, fontSize: 20 }}>📈 التداول</h2>
@@ -45,9 +66,9 @@ export function TradingCard() {
 
 /** Navigation entry — native app only. */
 export function TradingNavItem({ className, iconClass, labelClass, iconsOnly = false }: { className: string; iconClass?: string; labelClass?: string; iconsOnly?: boolean }) {
-  const native = useIsNative();
+  const available = useTradingAvailable();
   const { go, busy } = useTradingHandoff();
-  if (!native) return null;
+  if (!available) return null;
   return (
     <button type="button" data-trading-entry="nav" onClick={go} disabled={busy} className={className} title="التداول" style={{ color: TRADING_BRAND_GREEN, background: "transparent", border: 0, cursor: "pointer", fontFamily: "inherit" }}>
       <span className={iconClass} aria-hidden="true">📈</span>
