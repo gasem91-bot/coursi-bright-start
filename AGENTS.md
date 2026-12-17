@@ -34,4 +34,4 @@
 - `/offers` uses the shared `ai-dashboard` / `ai-page-main` / `dashboard-glass` layout; the global `* { margin: 0 }` reset cancels `mx-auto`, so centre pages with those classes, not utilities.
 - Completed-chapter counts come only from `chapter-progress.ts` (`levelProgress` over saved `course_progress` rows via `fetchChapterProgress`); dashboard, course sidebar, profile and achievements never count on their own, so they always agree.
 - `THEME_INIT_SCRIPT` (theme.tsx) applies the saved theme in the root `<head>`; `ThemeProvider` writes only after reading storage, so no theme flash.
-- EGP checkouts are recognised by `resolvePaidEgpCheckout` (stripe-fulfillment.server.ts): AI product ID + exact EGP list amount + Stripe `paid`; USD price-ID matching keeps priority so existing orders are untouched.
+- EGP orders: `resolvePaidEgpCheckout` needs AI product + exact EGP list amount + Stripe `paid`; USD price IDs keep priority.
