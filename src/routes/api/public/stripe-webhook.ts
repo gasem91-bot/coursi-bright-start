@@ -2,16 +2,48 @@ import { createFileRoute } from "@tanstack/react-router";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 
-import { fulfillCheckout, isAiCheckout } from "@/lib/stripe-fulfillment.server";
+import { fulfillCheckout, isAiCheckout, resolvePaidEgpCheckout, type CheckoutLineItem } from "@/lib/stripe-fulfillment.server";
 
 // Iterate every page: a shared-account checkout may place its AI item later.
-async function aiCheckoutPrice(stripe: Stripe, session: Stripe.Checkout.Session): Promise<string | null> {
+type AiCheckoutMatch = { priceId: string; egpItem?: CheckoutLineItem };
+
+async function aiCheckoutPrice(stripe: Stripe, session: Stripe.Checkout.Session): Promise<AiCheckoutMatch | null> {
+  const metadata = (session.metadata ?? {}) as Record<string, string | undefined>;
   let aiPrice: string | null = null;
+  let egp: AiCheckoutMatch | null = null;
   for await (const item of stripe.checkout.sessions.listLineItems(session.id, { limit: 100 })) {
     const priceId = item.price?.id || "";
-    if (aiPrice === null && isAiCheckout(priceId, session.metadata ?? {})) aiPrice = priceId;
+    if (aiPrice === null && isAiCheckout(priceId, metadata)) aiPrice = priceId;
+    if (egp === null) {
+      // Egyptian-pound order: inline price on an AI product, paid in full.
+      const product = item.price?.product;
+      const egpItem: CheckoutLineItem = {
+        productId: typeof product === "string" ? product : product?.id ?? "",
+        currency: item.currency ?? item.price?.currency ?? "",
+        unitAmount: item.price?.unit_amount ?? null,
+        quantity: item.quantity ?? null,
+      };
+      const paid = resolvePaidEgpCheckout({
+        egpItem, paymentStatus: session.payment_status ?? null,
+        amountTotal: session.amount_total ?? null, currency: session.currency ?? null, metadata,
+      });
+      if (paid) egp = { priceId, egpItem };
+    }
   }
-  return aiPrice ?? (isAiCheckout("", session.metadata ?? {}) ? "" : null);
+  // The six USD prices and upgrade metadata keep priority, exactly as before.
+  if (aiPrice !== null) return { priceId: aiPrice };
+  if (isAiCheckout("", metadata)) return { priceId: "" };
+  return egp;
+}
+
+// A late or retried delivery must not activate an order already refunded.
+async function isAlreadyRefunded(stripe: Stripe, session: Stripe.Checkout.Session): Promise<boolean> {
+  const intentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+  if (!intentId) return false;
+  const intent = await stripe.paymentIntents.retrieve(intentId, { expand: ["latest_charge"] });
+  const charge = intent.latest_charge;
+  if (!charge || typeof charge === "string") return false;
+  return charge.refunded || (charge.amount_refunded ?? 0) > 0;
 }
 
 async function sendWelcomeEmail(
@@ -196,7 +228,12 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
         const mode = session.mode || "payment";
 
         try {
-          const priceId = await aiCheckoutPrice(stripe, session);
+          let match = await aiCheckoutPrice(stripe, session);
+          if (match?.egpItem && await isAlreadyRefunded(stripe, session)) {
+            console.log(`[stripe-webhook] session ${session.id} EGP order already refunded — not activated`);
+            match = null;
+          }
+          const priceId = match ? match.priceId : null;
           const promoCode = await lookupPromoCode(stripe, session.id);
           const { synchronizeSessionWallets } = await import("@/lib/wallet-stripe.server");
           await synchronizeSessionWallets(admin, stripe, session, promoCode);
@@ -235,6 +272,7 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
             currency: session.currency ?? null,
             createdUnix: session.created ?? null,
             promoCode,
+            ...(match?.egpItem ? { egpItem: match.egpItem, paymentStatus: session.payment_status ?? null } : {}),
           });
 
           if (result.kind === "duplicate") {

@@ -20,6 +20,55 @@ export const PRICE_MAP: Record<string, { level: string; tier: string }> = {
   "price_1Ts2H2HNdqnRfyCH7YX3CJ6G": { level: "advanced", tier: "course_ai" },
 };
 
+// Egyptian-pound checkouts (created by coursi.ai) cannot reuse the six USD
+// prices, so they carry an inline price on the same AI Stripe products. The
+// product decides the tier (and the level when metadata gives none); the line
+// must be the exact EGP list amount, so nothing else on the account qualifies.
+export const AI_PRODUCT_MAP: Record<string, { level: string; tier: string }> = {
+  prod_UgTevvBJ45sgJJ: { level: "beginner", tier: "course" },
+  prod_UgTiija3h8U99D: { level: "beginner", tier: "course_ai" },
+  prod_UgTihQvyAERfeT: { level: "intermediate", tier: "course" },
+  prod_UgTjBJV111gOMP: { level: "intermediate", tier: "course_ai" },
+  prod_UgTjgEA7Aonk9y: { level: "advanced", tier: "course" },
+  prod_UgTjiecL5C1HpM: { level: "advanced", tier: "course_ai" },
+};
+// List amounts in piastres (1 EGP = 100), before any coupon.
+export const EGP_LIST_AMOUNT: Record<string, number> = { course: 179900, course_ai: 249900 };
+const LEVELS = ["beginner", "intermediate", "advanced"];
+
+export type CheckoutLineItem = {
+  productId: string;
+  currency: string;
+  unitAmount: number | null;
+  quantity: number | null;
+};
+
+export function resolveEgpOrder(
+  item: CheckoutLineItem,
+  metadata: Record<string, string | undefined>,
+): { level: string; tier: string } | null {
+  if (!Object.hasOwn(AI_PRODUCT_MAP, item.productId)) return null;
+  const product = AI_PRODUCT_MAP[item.productId];
+  if (!product) return null;
+  if (item.currency.toLowerCase() !== "egp" || item.quantity !== 1) return null;
+  if (item.unitAmount !== EGP_LIST_AMOUNT[product.tier]) return null;
+  const wanted = (metadata.level ?? "").trim().toLowerCase();
+  return { level: LEVELS.includes(wanted) ? wanted : product.level, tier: product.tier };
+}
+
+// A whole EGP checkout counts only when Stripe reports it as really paid.
+export function resolvePaidEgpCheckout(input: {
+  egpItem?: CheckoutLineItem;
+  paymentStatus?: string | null;
+  amountTotal: number | null;
+  currency: string | null;
+  metadata: Record<string, string | undefined>;
+}): { level: string; tier: string } | null {
+  if (!input.egpItem || input.paymentStatus !== "paid") return null;
+  if ((input.amountTotal ?? 0) <= 0 || (input.currency ?? "").toLowerCase() !== "egp") return null;
+  return resolveEgpOrder(input.egpItem, input.metadata);
+}
+
 export function isAiCheckout(priceId: string, metadata: Record<string, string | undefined>): boolean {
   return Object.hasOwn(PRICE_MAP, priceId)
     || priceId === LEVEL_UPGRADE_PRICE_ID
@@ -39,6 +88,9 @@ export type CheckoutInput = {
   currency: string | null;
   createdUnix: number | null;
   promoCode: string | null;
+  // Only set for Egyptian-pound checkouts; USD orders never send these.
+  egpItem?: CheckoutLineItem;
+  paymentStatus?: string | null;
 };
 
 export type FulfillResult =
@@ -92,7 +144,7 @@ async function saveSubscription(admin: Admin, userId: string, tier: string, inpu
 
 export async function fulfillCheckout(admin: Admin, input: CheckoutInput): Promise<FulfillResult> {
   // Fail before any database/auth mutation, even for direct non-webhook callers.
-  if (!isAiCheckout(input.priceId, input.metadata)) throw new Error("unknown_price");
+  if (!isAiCheckout(input.priceId, input.metadata) && !resolvePaidEgpCheckout(input)) throw new Error("unknown_price");
   // Idempotency: claim the session id first; a second delivery hits the
   // primary key and is skipped. Also honour sessions recorded before the ledger.
   const { data: seen } = await admin
@@ -153,8 +205,9 @@ async function fulfillOnce(admin: Admin, input: CheckoutInput): Promise<FulfillR
   }
 
   // New course purchase.
-  if (!Object.hasOwn(PRICE_MAP, priceId)) throw new Error("unknown_price");
-  const { level, tier } = PRICE_MAP[priceId];
+  const plan = Object.hasOwn(PRICE_MAP, priceId) ? PRICE_MAP[priceId] : resolvePaidEgpCheckout(input);
+  if (!plan) throw new Error("unknown_price");
+  const { level, tier } = plan;
   let userId = await findUserIdByEmail(admin, input.email);
   if (!userId) {
     const { data: created, error } = await admin.auth.admin.createUser({

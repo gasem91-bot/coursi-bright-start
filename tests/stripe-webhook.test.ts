@@ -1,10 +1,12 @@
 import { afterAll, beforeEach, expect, mock, test } from "bun:test";
-import { fulfillCheckout, isAiCheckout, PRICE_MAP, LEVEL_UPGRADE_PRICE_ID, AI_TOPUP_PRICE_ID, AI_TOPUP_PRICE_ID_LEGACY } from "../src/lib/stripe-fulfillment.server";
+import { fulfillCheckout, isAiCheckout, resolveEgpOrder, AI_PRODUCT_MAP, PRICE_MAP, LEVEL_UPGRADE_PRICE_ID, AI_TOPUP_PRICE_ID, AI_TOPUP_PRICE_ID_LEGACY } from "../src/lib/stripe-fulfillment.server";
 
 type Row = Record<string, unknown>;
 const aiPrice = Object.keys(PRICE_MAP)[0] ?? "";
 let event: Row;
 let prices: string[];
+let lineItems: Row[] | null;
+let latestCharge: Row;
 let sessions: Row[];
 let rows: Record<string, Row[]>;
 let writes: { table: string; value: Row }[];
@@ -59,10 +61,11 @@ mock.module("stripe", () => ({ default: class {
   webhooks = { constructEventAsync: async () => event };
   checkout = { sessions: {
     // Each yielded item can come from a later Stripe page.
-    listLineItems: () => (async function* () { for (const id of prices) yield { price: { id } }; })(),
+    listLineItems: () => (async function* () { if (lineItems) { for (const item of lineItems) yield item; return; } for (const id of prices) yield { price: { id } }; })(),
     retrieve: async () => ({ total_details: {} }),
     list: async () => ({ data: sessions }),
   } };
+  paymentIntents = { retrieve: async () => ({ latest_charge: latestCharge }) };
 } }));
 mock.module("@/lib/wallet-stripe.server", () => ({ synchronizeSessionWallets: async () => { walletCalls++; } }));
 mock.module("@/lib/referral-backend.server", () => ({
@@ -96,7 +99,7 @@ function existingBuyer() {
   rows.subscriptions = [{ id: "sub", user_id: "buyer", tier: "course", status: "active", amount: 0 }];
 }
 beforeEach(() => {
-  prices = [aiPrice]; sessions = []; rows = {}; writes = []; mails = []; createdUsers = 0; walletCalls = 0; referralCalls = []; refundCalls = 0;
+  prices = [aiPrice]; lineItems = null; latestCharge = { refunded: false, amount_refunded: 0 }; sessions = []; rows = {}; writes = []; mails = []; createdUsers = 0; walletCalls = 0; referralCalls = []; refundCalls = 0;
   event = { type: "checkout.session.completed", data: { object: { id: "cs_fixture", customer_email: "buyer@example.com", metadata: {}, amount_total: 3000, currency: "usd", created: 1794000000, payment_status: "paid" } } };
 });
 afterAll(() => {
@@ -171,3 +174,79 @@ for (const [price, revoked] of [["price_trading_only", false], ["price_ai_tradin
     expect(rows.subscriptions?.[1]?.status).toBe("active"); expect(refundCalls).toBe(1); expect(walletCalls).toBe(1); expect(mails).toEqual([]);
   });
 }
+// Egyptian-pound orders: inline price on an AI product, list 1,799 / 2,499 EGP.
+const COURSE_PRODUCT = "prod_UgTevvBJ45sgJJ"; // beginner, course only
+const ASSISTANT_PRODUCT = "prod_UgTiija3h8U99D"; // beginner, course + assistant
+function egpOrder(product: string, unitAmount: number, total: number, metadata: Row = {}, status = "paid") {
+  lineItems = [{ price: { id: "price_inline_egp", product, unit_amount: unitAmount, currency: "egp" }, currency: "egp", quantity: 1 }];
+  event = { type: "checkout.session.completed", data: { object: { id: "cs_egp", customer_email: "buyer@example.com", metadata, amount_total: total, currency: "egp", created: 1794000000, payment_status: status, payment_intent: "pi_egp" } } };
+}
+function expectNothingActivated() {
+  expect(createdUsers).toBe(0); expect(writes).toEqual([]); expect(mails).toEqual([]);
+}
+test("paid EGP course-only order activates the course at the metadata level", async () => {
+  egpOrder(COURSE_PRODUCT, 179900, 129900, { level: "intermediate", tier: "course" });
+  expect(await (await deliver()).json()).toEqual({ success: true });
+  expect(createdUsers).toBe(1); expect(rows.profiles?.[0]?.level).toBe("intermediate");
+  expect(rows.subscriptions?.[0]).toMatchObject({ user_id: "new-buyer", tier: "course", status: "active", amount: 1299, currency: "EGP", amount_paid_cents: 129900, stripe_session_id: "cs_egp" });
+  expect(mails).toHaveLength(2);
+});
+test("paid EGP course + assistant order activates the tutor tier", async () => {
+  egpOrder(ASSISTANT_PRODUCT, 249900, 199900, { level: "advanced", tier: "course_ai" });
+  expect(await (await deliver()).json()).toEqual({ success: true });
+  expect(rows.profiles?.[0]?.level).toBe("advanced");
+  expect(rows.subscriptions?.[0]).toMatchObject({ tier: "course_ai", status: "active", amount: 1999, currency: "EGP" });
+  expect(mails).toHaveLength(2);
+});
+test("EGP order without level metadata falls back to the product's level", async () => {
+  egpOrder("prod_UgTjgEA7Aonk9y", 179900, 129900);
+  expect(await (await deliver()).json()).toEqual({ success: true });
+  expect(rows.profiles?.[0]?.level).toBe("advanced"); expect(rows.subscriptions?.[0]?.tier).toBe("course");
+});
+test("paid USD order is unchanged and never consults the EGP path", async () => {
+  lineItems = [{ price: { id: aiPrice, product: COURSE_PRODUCT, unit_amount: 3500, currency: "usd" }, currency: "usd", quantity: 1 }];
+  expect(await (await deliver()).json()).toEqual({ success: true });
+  expect(rows.profiles?.[0]?.level).toBe(PRICE_MAP[aiPrice]?.level);
+  expect(rows.subscriptions?.[0]).toMatchObject({ tier: PRICE_MAP[aiPrice]?.tier, status: "active", amount: 30, currency: "USD", amount_paid_cents: 3000 });
+  expect(mails).toHaveLength(2);
+});
+test("unpaid EGP session activates nothing", async () => {
+  egpOrder(COURSE_PRODUCT, 179900, 129900, { level: "beginner" }, "unpaid");
+  expect(await (await deliver()).json()).toEqual({ received: true, ignored: "not_ai" });
+  expectNothingActivated();
+});
+test("EGP order already refunded activates nothing", async () => {
+  egpOrder(COURSE_PRODUCT, 179900, 129900, { level: "beginner" });
+  latestCharge = { refunded: true, amount_refunded: 129900 };
+  expect(await (await deliver()).json()).toEqual({ received: true, ignored: "not_ai" });
+  expectNothingActivated();
+});
+test("refund of an EGP order switches its access off", async () => {
+  existingBuyer();
+  Object.assign(rows.subscriptions?.[0] ?? {}, { stripe_session_id: "cs_egp" });
+  egpOrder(ASSISTANT_PRODUCT, 249900, 199900);
+  sessions = [{ id: "cs_egp", metadata: {}, payment_status: "paid", amount_total: 199900, currency: "egp" }];
+  event = { type: "charge.refunded", data: { object: { payment_intent: "pi_egp" } } };
+  expect(await (await deliver()).json()).toEqual({ received: true });
+  expect(rows.subscriptions?.[0]?.status).toBe("inactive"); expect(mails).toEqual([]);
+});
+test("EGP order on a non-AI product activates nothing, even with AI metadata", async () => {
+  egpOrder("prod_VUL3sflze5qdrG", 179900, 129900, { level: "beginner", tier: "course" });
+  expect(await (await deliver()).json()).toEqual({ received: true, ignored: "not_ai" });
+  expectNothingActivated();
+});
+test("EGP order needs the exact list amount, currency and a single unit", () => {
+  const item = { productId: COURSE_PRODUCT, currency: "egp", unitAmount: 179900, quantity: 1 };
+  expect(resolveEgpOrder(item, {})).toEqual({ level: "beginner", tier: "course" });
+  expect(resolveEgpOrder({ ...item, unitAmount: 100 }, {})).toBeNull();
+  expect(resolveEgpOrder({ ...item, unitAmount: 249900 }, {})).toBeNull();
+  expect(resolveEgpOrder({ ...item, currency: "usd" }, {})).toBeNull();
+  expect(resolveEgpOrder({ ...item, quantity: 2 }, {})).toBeNull();
+  expect(resolveEgpOrder({ ...item, productId: "constructor" }, {})).toBeNull();
+  expect(Object.keys(AI_PRODUCT_MAP)).toHaveLength(6);
+});
+test("direct fulfillment refuses an EGP item that is not marked paid", async () => {
+  const base = { sessionId: "cs_direct", email: "buyer@example.com", priceId: "price_inline_egp", metadata: {}, clientReferenceId: null, amountTotal: 129900, currency: "egp", createdUnix: 1794000000, promoCode: null, egpItem: { productId: COURSE_PRODUCT, currency: "egp", unitAmount: 179900, quantity: 1 } };
+  await expect(fulfillCheckout(admin, { ...base, paymentStatus: "unpaid" })).rejects.toThrow("unknown_price");
+  expect(writes).toEqual([]); expect(createdUsers).toBe(0);
+});
